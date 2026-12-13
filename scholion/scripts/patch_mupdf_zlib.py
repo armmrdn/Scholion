@@ -18,8 +18,10 @@ src = open(path).read()
 #   ret_type ZEXPORT func(p1, p2)\n
 #       type p1;\n
 #       type p2;\n
+# Note: .*? (non-greedy) instead of [\w *]+\s+ — the greedy character class
+# would consume the space before ZEXPORT, leaving \s+ nothing to match.
 pattern = (
-    r"(?m)^([\w *]+\s+ZEXPORT\s+\w+)\s*\(([^)]+)\)\s*\n"
+    r"(?m)^(.*?ZEXPORT\s+\w+)\s*\(([^)]+)\)\s*\n"
     r"((?:[ \t]+[\w *]+[ \t]+[\w]+;[ \t]*\n)+)"
 )
 
@@ -38,6 +40,9 @@ def to_ansi(m):
     ansi = ", ".join(f"{types.get(n, 'int')} {n}" for n in names)
     return f"{sig}({ansi})\n"
 
+matches = re.findall(pattern, src)
+if not matches:
+    print(f"WARNING: no K&R definitions found in {path} — may already be patched or regex mismatch")
 result = re.sub(pattern, to_ansi, src)
 open(path, "w").write(result)
-print(f"Patched {path} OK")
+print(f"Patched {path}: {len(matches)} K&R definition(s) converted")
