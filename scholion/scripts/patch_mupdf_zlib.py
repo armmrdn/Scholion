@@ -20,14 +20,23 @@ path = sys.argv[1] if len(sys.argv) > 1 else "thirdparty/zlib/zutil.c"
 path_h = path.replace("zutil.c", "zutil.h")
 try:
     src_h = open(path_h).read()
-    old_guard = "#ifndef fdopen\n#  define fdopen(fd, mode) NULL /* No fdopen() */\n#endif"
-    new_guard = "#if !defined(__APPLE__) && !defined(fdopen)\n#  define fdopen(fd, mode) NULL /* No fdopen() */\n#endif"
-    if old_guard in src_h:
-        src_h = src_h.replace(old_guard, new_guard)
-        open(path_h, "w").write(src_h)
-        print(f"Patched {path_h}: fdopen macro guarded for non-Apple platforms")
+    sentinel = "/* Scholion CI patch: undef fdopen on Apple */"
+    if sentinel not in src_h:
+        # zutil.h defines fdopen(fd,mode) as NULL for old Macintosh targets.
+        # On macOS 15 / Xcode 16, TARGET_OS_MAC is set by the SDK so this macro
+        # fires, then _stdio.h tries to declare FILE *fdopen(...) and the
+        # preprocessor substitutes NULL -> parse error. Appending an #undef
+        # after all existing content avoids touching any indented blocks.
+        patch_h = (
+            "\n" + sentinel + "\n"
+            "#ifdef __APPLE__\n"
+            "#  undef fdopen\n"
+            "#endif\n"
+        )
+        open(path_h, "w").write(src_h + patch_h)
+        print(f"Patched {path_h}: appended fdopen undef for Apple targets")
     else:
-        print(f"WARNING: fdopen guard not found in {path_h} — may already be patched or layout differs")
+        print(f"{path_h}: already patched, skipping")
 except FileNotFoundError:
     print(f"WARNING: {path_h} not found, skipping")
 
