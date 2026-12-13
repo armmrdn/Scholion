@@ -12,6 +12,25 @@ import re
 import sys
 
 path = sys.argv[1] if len(sys.argv) > 1 else "thirdparty/zlib/zutil.c"
+
+# Also patch zutil.h: it defines `fdopen` as a NULL macro for platforms that
+# lack the function. On macOS 15 / Xcode 16 this macro is still set when
+# _stdio.h is processed, turning the fdopen declaration into a syntax error.
+# Guard the macro so it only applies where fdopen is genuinely absent.
+path_h = path.replace("zutil.c", "zutil.h")
+try:
+    src_h = open(path_h).read()
+    old_guard = "#ifndef fdopen\n#  define fdopen(fd, mode) NULL /* No fdopen() */\n#endif"
+    new_guard = "#if !defined(__APPLE__) && !defined(fdopen)\n#  define fdopen(fd, mode) NULL /* No fdopen() */\n#endif"
+    if old_guard in src_h:
+        src_h = src_h.replace(old_guard, new_guard)
+        open(path_h, "w").write(src_h)
+        print(f"Patched {path_h}: fdopen macro guarded for non-Apple platforms")
+    else:
+        print(f"WARNING: fdopen guard not found in {path_h} — may already be patched or layout differs")
+except FileNotFoundError:
+    print(f"WARNING: {path_h} not found, skipping")
+
 src = open(path).read()
 
 # Match K&R function definition:
