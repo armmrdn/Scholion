@@ -300,16 +300,16 @@ jobs:
       - name: Setup MSYS2
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: false
           path-type: minimal
           install: >-
-            mingw-w64-x86_64-toolchain
-            mingw-w64-x86_64-cmake
-            mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-glfw
-            mingw-w64-x86_64-curl
-            mingw-w64-x86_64-pkg-config
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-glfw
+            mingw-w64-ucrt-x86_64-curl
+            mingw-w64-ucrt-x86_64-pkg-config
             make
 
       - name: Cache MuPDF
@@ -317,7 +317,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: mupdf-libs-windows
-          key: mupdf-1.24.11-windows-mingw64-v1
+          key: mupdf-1.24.11-windows-ucrt64-v1
 
       - name: Build MuPDF from source
         if: steps.mupdf-cache.outputs.cache-hit != 'true'
@@ -358,7 +358,7 @@ jobs:
           mkdir -p Scholion-Windows
           cp scholion-win/build/Scholion.exe Scholion-Windows/
           ldd scholion-win/build/Scholion.exe \
-            | grep '/mingw64' \
+            | grep '/ucrt64' \
             | awk '{print $3}' \
             | xargs -I{} cp {} Scholion-Windows/
 
