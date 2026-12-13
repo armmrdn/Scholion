@@ -62,7 +62,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: mupdf-libs-macos
-          key: mupdf-1.24.11-macos-universal-12.0-v1
+          key: mupdf-1.24.11-macos-universal-12.0-v2
 
       - name: Build MuPDF from source
         if: steps.mupdf-cache.outputs.cache-hit != 'true'
@@ -71,14 +71,14 @@ jobs:
             https://mupdf.com/downloads/archive/mupdf-1.24.11-source.tar.gz
           tar xzf mupdf-source.tar.gz
           cd mupdf-1.24.11-source
-          make HAVE_X11=no HAVE_GLUT=no HAVE_CURL=no build=release libs \
+          make HAVE_X11=no HAVE_GLUT=no HAVE_CURL=no HAVE_TESSERACT=no build=release libs \
                -j$(sysctl -n hw.ncpu) \
                XCFLAGS="-arch arm64 -mmacosx-version-min=12.0 -std=gnu11 -Wno-deprecated-non-prototype"
           mkdir -p ../mupdf-arm64
           cp build/release/libmupdf.a build/release/libmupdf-third.a \
              ../mupdf-arm64/
           rm -rf build
-          make HAVE_X11=no HAVE_GLUT=no HAVE_CURL=no build=release libs \
+          make HAVE_X11=no HAVE_GLUT=no HAVE_CURL=no HAVE_TESSERACT=no build=release libs \
                -j$(sysctl -n hw.ncpu) \
                XCFLAGS="-arch x86_64 -mmacosx-version-min=12.0 -std=gnu11 -Wno-deprecated-non-prototype"
           mkdir -p ../mupdf-x86_64
