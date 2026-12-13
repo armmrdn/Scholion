@@ -300,7 +300,7 @@ const std::vector<CharQuad>& PdfLoader::get_char_quads(int page_index) {
                     q.y0 = (r.y0 - oy) / ph;
                     q.x1 = (r.x1 - ox) / pw;
                     q.y1 = (r.y1 - oy) / ph;
-                    q.order    = block_n * 100000 + line_n * 1000 + char_n;
+                    q.order    = (int64_t)block_n * 100000000LL + (int64_t)line_n * 10000LL + char_n;
                     q.line_end = (ch->next == nullptr);
                     append_utf8(q.utf8, ch->c);
                     result.push_back(std::move(q));

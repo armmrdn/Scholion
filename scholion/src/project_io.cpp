@@ -302,8 +302,7 @@ bool save_to_path(const std::string& path) {
         printf("Project saved: %s — %d text boxes, %d highlights, %d notes, %d strokes\n",
                path.c_str(), (int)g_text_boxes.size(), s_hl, s_note, s_stroke);
     }
-    if (g_save_feedback_type == SaveFeedbackType::None)
-        g_save_feedback_type = SaveFeedbackType::Manual;
+    g_save_feedback_type = SaveFeedbackType::Manual;
     g_save_feedback_time = std::chrono::steady_clock::now();
     g_dirty = false;
     g_last_save_wall = std::time(nullptr);

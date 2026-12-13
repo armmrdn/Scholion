@@ -1,4 +1,5 @@
 #include "texture_cache.h"
+#include <cassert>
 
 #ifdef __APPLE__
 #define GL_SILENCE_DEPRECATION
@@ -83,6 +84,7 @@ void TextureCache::evict_tier(Page& page, LodTier tier) {
 }
 
 void TextureCache::clear() {
+    assert(m_tex_sizes.empty() && "TextureCache::clear() called with live textures — call evict() first");
     m_vram_bytes = 0;
     m_tex_sizes.clear();
 }

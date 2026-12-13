@@ -3,6 +3,7 @@
 #include "document.h"
 #include "texture_cache.h"
 #include <array>
+#include <cstdint>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -17,7 +18,7 @@ struct CharQuad {
     float x0 = 0.0f, y0 = 0.0f;  // tight bbox, normalized [0,1]
     float x1 = 0.0f, y1 = 0.0f;
     std::string utf8;              // UTF-8 encoded glyph
-    int  order    = 0;             // block*100000 + line*1000 + char — for sorting
+    int64_t order = 0;             // block*100000000 + line*10000 + char — for sorting
     bool line_end = false;         // true for the last char on a text line
 };
 

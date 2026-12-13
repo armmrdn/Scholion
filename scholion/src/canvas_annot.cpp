@@ -235,13 +235,25 @@ void draw_canvas_annotation_preview() {
 
     ImDrawList* dl = ImGui::GetBackgroundDrawList();
 
+    // Map page-normalized (ax, ay) → world, respecting page rotation (matches renderer's to_world).
+    auto pw = [&](float ax, float ay) -> Vec2 {
+        switch (page->rotation) {
+            case 90:  return {page->world_pos.x + (1.0f - ay) * page->world_w,
+                              page->world_pos.y + ax * page->world_h};
+            case 180: return {page->world_pos.x + (1.0f - ax) * page->world_w,
+                              page->world_pos.y + (1.0f - ay) * page->world_h};
+            case 270: return {page->world_pos.x + ay * page->world_w,
+                              page->world_pos.y + (1.0f - ax) * page->world_h};
+            default:  return {page->world_pos.x + ax * page->world_w,
+                              page->world_pos.y + ay * page->world_h};
+        }
+    };
+
     if (g_annot_tool == AnnotTool::Pen) {
         const auto& pts = g_ann_cur_stroke.pts;
         for (int i = 1; i < (int)pts.size(); ++i) {
-            Vec2 aw = {page->world_pos.x + pts[i-1].x * page->world_w,
-                       page->world_pos.y + pts[i-1].y * page->world_h};
-            Vec2 bw = {page->world_pos.x + pts[i].x   * page->world_w,
-                       page->world_pos.y + pts[i].y   * page->world_h};
+            Vec2 aw = pw(pts[i-1].x, pts[i-1].y);
+            Vec2 bw = pw(pts[i].x,   pts[i].y);
             Vec2 as = g_canvas.world_to_screen(aw);
             Vec2 bs = g_canvas.world_to_screen(bw);
             dl->AddLine({as.x, as.y}, {bs.x, bs.y},
@@ -251,24 +263,21 @@ void draw_canvas_annotation_preview() {
         ImU32 col = IM_COL32((int)(g_hl_r*255), (int)(g_hl_g*255), (int)(g_hl_b*255),
                              (int)(MARKER_ALPHA*255));
         if (g_hl_box_mode) {
-            // Box preview — yellow rectangle from the drag corners.
-            float x0 = std::min(g_ann_hl_start.x, g_ann_cur_norm.x);
-            float y0 = std::min(g_ann_hl_start.y, g_ann_cur_norm.y);
-            float x1 = std::max(g_ann_hl_start.x, g_ann_cur_norm.x);
-            float y1 = std::max(g_ann_hl_start.y, g_ann_cur_norm.y);
-            Vec2 tlw = {page->world_pos.x + x0 * page->world_w, page->world_pos.y + y0 * page->world_h};
-            Vec2 brw = {page->world_pos.x + x1 * page->world_w, page->world_pos.y + y1 * page->world_h};
-            Vec2 tls = g_canvas.world_to_screen(tlw);
-            Vec2 brs = g_canvas.world_to_screen(brw);
-            dl->AddRectFilled({tls.x, tls.y}, {brs.x, brs.y}, IM_COL32(255, 224, 0, 80));
+            // Box preview: map the two drag corners through rotation, then take screen-space
+            // axis-aligned bounding box so the preview stays a rect at any rotation.
+            Vec2 c0w = pw(g_ann_hl_start.x, g_ann_hl_start.y);
+            Vec2 c1w = pw(g_ann_cur_norm.x, g_ann_cur_norm.y);
+            Vec2 c0s = g_canvas.world_to_screen(c0w);
+            Vec2 c1s = g_canvas.world_to_screen(c1w);
+            float sx0 = std::min(c0s.x, c1s.x), sy0 = std::min(c0s.y, c1s.y);
+            float sx1 = std::max(c0s.x, c1s.x), sy1 = std::max(c0s.y, c1s.y);
+            dl->AddRectFilled({sx0, sy0}, {sx1, sy1}, IM_COL32(255, 224, 0, 80));
         } else {
             // Freehand swipe preview — thick translucent line in the highlighter colour.
             const auto& pts = g_ann_cur_stroke.pts;
             for (int i = 1; i < (int)pts.size(); ++i) {
-                Vec2 aw = {page->world_pos.x + pts[i-1].x * page->world_w,
-                           page->world_pos.y + pts[i-1].y * page->world_h};
-                Vec2 bw = {page->world_pos.x + pts[i].x   * page->world_w,
-                           page->world_pos.y + pts[i].y   * page->world_h};
+                Vec2 aw = pw(pts[i-1].x, pts[i-1].y);
+                Vec2 bw = pw(pts[i].x,   pts[i].y);
                 Vec2 as = g_canvas.world_to_screen(aw);
                 Vec2 bs = g_canvas.world_to_screen(bw);
                 dl->AddLine({as.x, as.y}, {bs.x, bs.y}, col, MARKER_HALF_W * 2.0f);

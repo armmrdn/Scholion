@@ -414,14 +414,15 @@ void draw_canvas_text_boxes() {
     // Text edits: snapshot text when an edit session begins, push one TextBoxEdit
     // record when it ends (if the text changed and the box wasn't freshly created).
     if (g_editing_box != g_prev_editing_box) {
-        if (g_prev_editing_box >= 0 && !g_edit_was_new) {
+        if (g_prev_editing_box >= 0) {
             for (auto& b : g_text_boxes)
                 if (b.id == g_prev_editing_box) {
-                    if (strcmp(b.text, g_edit_text0) != 0) {
+                    if (!g_edit_was_new && strcmp(b.text, g_edit_text0) != 0) {
                         UndoRecord r; r.type = UndoRecord::Type::TextBoxEdit;
                         r.box_id = b.id; r.prev_text = g_edit_text0;
                         push_undo(r);
                     }
+                    b.w = 0.0f; b.h = 0.0f;  // snap to text content on every edit close
                     break;
                 }
         }

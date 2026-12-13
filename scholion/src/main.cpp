@@ -478,9 +478,9 @@ void load_pdfs_from_selection(const char* selection) {
 // Returns the last path segment of a URL as a filename, with .pdf ensured.
 static std::string filename_from_url(const std::string& url) {
     auto q = url.find('?');
-    std::string path = (q != std::string::npos) ? url.substr(0, q) : url;
-    auto slash = path.rfind('/');
-    std::string name = (slash != std::string::npos) ? path.substr(slash + 1) : path;
+    std::string raw = (q != std::string::npos) ? url.substr(0, q) : url;
+    // Strip any directory components so a crafted URL can't write outside the download dir.
+    std::string name = std::filesystem::path(raw).filename().string();
     if (name.empty()) name = "download";
     std::string lower = name;
     std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
