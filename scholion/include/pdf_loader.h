@@ -4,6 +4,7 @@
 #include "texture_cache.h"
 #include <array>
 #include <cstdint>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -67,7 +68,7 @@ public:
                                       int tile_size = TILE_PX);
 
     /// Extract all text from one page as a UTF-8 string (newlines at line ends).
-    /// Not thread-safe against concurrent rasterization on the same loader.
+    /// Thread-safe (holds m_mupdf_lock; will block if rasterize_to_buffer is running).
     std::string extract_text(int page_index);
 
     /// Case-insensitive search across all pages. Returns up to max_hits results.
@@ -85,7 +86,7 @@ public:
     const std::vector<CharQuad>& get_char_quads(int page_index);
 
     /// Set the display content scale (e.g. 2.0 on Retina). Applied as a DPI
-    /// multiplier (capped at 1.5×) on every subsequent rasterization call so
+    /// multiplier (capped at 2.0×) on every subsequent rasterization call so
     /// textures match the physical pixel density of the display.
     void set_content_scale(float s);
 
@@ -93,6 +94,11 @@ private:
     fz_context*  m_ctx = nullptr;
     fz_document* m_doc = nullptr;
     float        m_content_scale = 1.0f;
+
+    // Serializes all MuPDF calls: rasterize_to_buffer runs on the bg thread,
+    // while get_char_quads / extract_text / search_text run on the main thread.
+    // Both reach into m_ctx, which is not thread-safe; the mutex prevents races.
+    mutable std::mutex m_mupdf_lock;
 
     std::unordered_map<int, std::vector<CharQuad>> m_char_cache;
 };

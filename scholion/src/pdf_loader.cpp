@@ -5,6 +5,7 @@
 #include <mupdf/fitz.h>
 #include <cstdio>
 #include <cstring>
+#include <mutex>
 
 
 void PdfLoader::set_content_scale(float s) {
@@ -162,6 +163,7 @@ PdfLoader::RasterBuffer PdfLoader::rasterize_to_buffer(int page_index, LodTier t
                                                          int tile_col, int tile_row,
                                                          int tile_size) {
     RasterBuffer result;
+    std::lock_guard<std::mutex> lk(m_mupdf_lock);
     if (!m_ctx || !m_doc) return result;
 
     float dpi   = dpi_for_lod(tier) * m_content_scale;
@@ -230,6 +232,7 @@ static void append_utf8(std::string& s, int c) {
 }
 
 std::string PdfLoader::extract_text(int page_index) {
+    std::lock_guard<std::mutex> lk(m_mupdf_lock);
     if (!m_ctx || !m_doc) return {};
 
     fz_page* pg = nullptr;
@@ -262,6 +265,7 @@ std::string PdfLoader::extract_text(int page_index) {
 }
 
 const std::vector<CharQuad>& PdfLoader::get_char_quads(int page_index) {
+    std::lock_guard<std::mutex> lk(m_mupdf_lock);
     auto it = m_char_cache.find(page_index);
     if (it != m_char_cache.end()) return it->second;
 
@@ -320,6 +324,7 @@ const std::vector<CharQuad>& PdfLoader::get_char_quads(int page_index) {
 }
 
 std::vector<PdfLoader::SearchHit> PdfLoader::search_text(const std::string& query, int max_hits) {
+    std::lock_guard<std::mutex> lk(m_mupdf_lock);
     std::vector<SearchHit> hits;
     if (!m_ctx || !m_doc || query.empty()) return hits;
 
