@@ -144,6 +144,7 @@ static std::string build_project_json() {
             if (!ec && !r.empty()) rel = r.generic_string();
         }
         d["rel"] = js(rel);
+        d["hue_r"] = jd(doc.hue_r); d["hue_g"] = jd(doc.hue_g); d["hue_b"] = jd(doc.hue_b);
         array so; so.push_back(jd(doc.stack_origin.x)); so.push_back(jd(doc.stack_origin.y));
         d["stack_origin"] = value(so);
         array pages;
@@ -374,7 +375,7 @@ void load_project_from_path(const std::string& path) {
     if (!f) { fprintf(stderr, "load_project: cannot open %s\n", path.c_str()); return; }
 
     struct SavedPage { int idx; float x, y; float w = 0.0f, h = 0.0f; int rot = 0; int grp = 0; uint64_t id = 0; };
-    struct SavedDoc  { std::string path; std::string rel; float sox, soy; std::vector<SavedPage> pages; };
+    struct SavedDoc  { std::string path; std::string rel; float sox, soy; float hue_r = -1.f, hue_g = -1.f, hue_b = -1.f; std::vector<SavedPage> pages; };
     struct SavedGroup { int id; float r, g, b; std::string name; };
     std::vector<SavedGroup> saved_groups;
 
@@ -543,6 +544,9 @@ void load_project_from_path(const std::string& path) {
                 SavedDoc sd;
                 sd.path = sstr(*d, "path");
                 sd.rel  = sstr(*d, "rel");
+                sd.hue_r = (float)num(*d, "hue_r", -1.0);
+                sd.hue_g = (float)num(*d, "hue_g", -1.0);
+                sd.hue_b = (float)num(*d, "hue_b", -1.0);
                 sd.sox = sd.soy = 0.0f;
                 if (const picojson::array* so = arr_at(*d, "stack_origin"); so && so->size() == 2) {
                     sd.sox = (float)anum(*so, 0); sd.soy = (float)anum(*so, 1);
@@ -684,8 +688,12 @@ void load_project_from_path(const std::string& path) {
             d.path         = sd.path;
             d.missing      = true;
             d.stack_origin = {sd.sox, sd.soy};
-            auto& cv = DOC_PALETTE[g_documents.size() % PALETTE_SIZE];
-            d.hue_r = cv[0]; d.hue_g = cv[1]; d.hue_b = cv[2];
+            if (sd.hue_r >= 0.0f) {
+                d.hue_r = sd.hue_r; d.hue_g = sd.hue_g; d.hue_b = sd.hue_b;
+            } else {
+                auto& cv = DOC_PALETTE[g_documents.size() % PALETTE_SIZE];
+                d.hue_r = cv[0]; d.hue_g = cv[1]; d.hue_b = cv[2];
+            }
             for (const auto& sp : sd.pages) {
                 Page p;
                 p.page_index = sp.idx;
@@ -710,6 +718,7 @@ void load_project_from_path(const std::string& path) {
         doc_map[si] = (int)g_documents.size() - 1;
         Document& doc = g_documents.back();
         doc.stack_origin = {sd.sox, sd.soy};
+        if (sd.hue_r >= 0.0f) { doc.hue_r = sd.hue_r; doc.hue_g = sd.hue_g; doc.hue_b = sd.hue_b; }
         for (const auto& sp : sd.pages) {
             for (auto& pg : doc.pages) {
                 if (pg.page_index == sp.idx) {
