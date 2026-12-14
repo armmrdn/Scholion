@@ -141,7 +141,6 @@ void mouse_button_callback(GLFWwindow* w, int button, int action, int mods) {
         float x1 = std::max(g_input.box_start_world().x, g_input.box_cur_world().x);
         float y1 = std::max(g_input.box_start_world().y, g_input.box_cur_world().y);
         float zoom = g_canvas.get_zoom();
-        auto& sel = const_cast<std::unordered_set<int>&>(g_input.selected_text_boxes());
         for (const auto& box : g_text_boxes) {
             float bx0 = box.world_pos.x,  by0 = box.world_pos.y;
             // box.w/h are screen px; world extent = screen px / zoom.
@@ -149,7 +148,7 @@ void mouse_button_callback(GLFWwindow* w, int button, int action, int mods) {
             float bx1 = (box.w > 0.0f) ? bx0 + box.w / zoom : bx0;
             float by1 = (box.h > 0.0f) ? by0 + box.h / zoom : by0;
             if (bx0 >= x0 && by0 >= y0 && bx1 <= x1 && by1 <= y1)
-                sel.insert(box.id);
+                g_input.add_to_text_box_selection(box.id);
         }
     }
 
@@ -311,14 +310,14 @@ void key_callback(GLFWwindow* w, int key, int scancode, int action, int mods) {
             Page* next = next_page_in_order(g_nav_focus, +1);
             if (next) {
                 g_input.clear_selection();
-                const_cast<std::unordered_set<uint64_t>&>(g_input.selection()).insert(next->id);
+                g_input.add_to_selection(next->id);
                 g_nav_focus = next;
             }
         } else if (key == GLFW_KEY_UP || key == GLFW_KEY_LEFT) {
             Page* next = next_page_in_order(g_nav_focus, -1);
             if (next) {
                 g_input.clear_selection();
-                const_cast<std::unordered_set<uint64_t>&>(g_input.selection()).insert(next->id);
+                g_input.add_to_selection(next->id);
                 g_nav_focus = next;
             }
         }

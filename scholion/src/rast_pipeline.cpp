@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <atomic>
 #include <condition_variable>
+#include <deque>
 #include <mutex>
 #include <thread>
 #include <unordered_set>
@@ -32,7 +33,7 @@ struct RastResult {
 
 static std::mutex              g_rast_mutex;
 static std::condition_variable g_rast_cv;
-static std::vector<RastTask>   g_rast_tasks;
+static std::deque<RastTask>    g_rast_tasks;
 static std::vector<RastResult> g_rast_ready;
 static std::unordered_set<std::string> g_rast_inflight;
 static std::atomic<bool>       g_rast_stop{false};
@@ -70,7 +71,7 @@ static void rast_worker() {
             });
             if (g_rast_stop && g_rast_tasks.empty()) break;
             task = std::move(g_rast_tasks.front());
-            g_rast_tasks.erase(g_rast_tasks.begin());
+            g_rast_tasks.pop_front();
             g_rast_inflight.erase(rast_key(task.doc_path, task.page_index, task.tier,
                                            task.tile_col, task.tile_row));
         }

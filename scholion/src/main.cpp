@@ -306,7 +306,7 @@ void clear_documents() {
             g_cache.evict(page);
     g_documents.clear();
     g_loaders.clear();
-    g_cache.clear();
+    g_cache.reset_accounting();
     g_input.set_documents(nullptr);
 }
 

@@ -65,6 +65,9 @@ public:
     // resolve_page() at point of use.
     const std::unordered_set<uint64_t>& selection() const { return m_selection; }
     const std::unordered_set<int>&      selected_text_boxes() const { return m_selected_text_boxes; }
+    void add_to_selection(uint64_t page_id)   { m_selection.insert(page_id); }
+    void add_to_text_box_selection(int box_id){ m_selected_text_boxes.insert(box_id); }
+    void remove_from_text_box_selection(int box_id){ m_selected_text_boxes.erase(box_id); }
     void clear_selection() {
         m_selection.clear();
         m_selected_text_boxes.clear();

@@ -8,11 +8,11 @@
 
 #include <algorithm>
 #include <cstring>
+#include <deque>
 #include <utility>
-#include <vector>
 
-static std::vector<UndoRecord> g_undo_stack;
-static constexpr int           UNDO_LIMIT = 60;
+static std::deque<UndoRecord> g_undo_stack;
+static constexpr int          UNDO_LIMIT = 120;
 
 // Clear the undo history (called by new_project).
 void clear_undo_stack() { g_undo_stack.clear(); }
@@ -21,7 +21,7 @@ void push_undo(UndoRecord r) {
     g_dirty = true;   // any undoable edit marks the project modified since last save
     g_undo_stack.push_back(std::move(r));
     if ((int)g_undo_stack.size() > UNDO_LIMIT)
-        g_undo_stack.erase(g_undo_stack.begin());
+        g_undo_stack.pop_front();
 }
 
 void undo_last() {

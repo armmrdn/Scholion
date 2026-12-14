@@ -20,7 +20,7 @@
 class TextureCache {
 public:
     TextureCache()  = default;
-    ~TextureCache() { clear(); }
+    ~TextureCache() { reset_accounting(); }
 
     /// Upload a rasterized pixel buffer as a GL RGBA8 texture.
     /// Sets the appropriate tex_* handle on the page.
@@ -35,7 +35,9 @@ public:
     void evict_tier(Page& page, LodTier tier);
 
     /// Free all GPU textures managed by this cache.
-    void clear();
+    // Reset byte-accounting only. Caller must have evict()ed all textures first;
+    // an assertion fires if any are still live. Use evict(page) in a loop, then this.
+    void reset_accounting();
 
     /// Upload raw RGBA8 pixels not associated with a Page (e.g. tile textures).
     /// Tracked in m_vram_bytes / m_tex_sizes; release with free_raw().
