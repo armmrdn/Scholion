@@ -1,2 +1,2 @@
 #pragma once
-#define SCHOLION_VERSION "1.4"
+#define SCHOLION_VERSION "1.5"
