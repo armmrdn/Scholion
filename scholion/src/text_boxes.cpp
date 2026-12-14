@@ -26,6 +26,7 @@ static bool g_tbox_creating     = false;
 static Vec2 g_tbox_create_start = {};   // screen pos where the drag began
 static char  g_edit_text0[2048]  = "";
 static float g_style_r0 = 0, g_style_g0 = 0, g_style_b0 = 0, g_style_fs0 = 0;
+static bool  g_style_zs0 = false;
 // --- Canvas text boxes -------------------------------------------------------
 
 static constexpr float TBOX_W        = 280.0f;  // editing window width (fixed fallback)
@@ -446,11 +447,13 @@ void draw_canvas_text_boxes() {
             for (auto& b : g_text_boxes)
                 if (b.id == g_prev_selected_box) {
                     if (b.r != g_style_r0 || b.g != g_style_g0 ||
-                        b.b != g_style_b0 || b.font_size != g_style_fs0) {
+                        b.b != g_style_b0 || b.font_size != g_style_fs0 ||
+                        b.zoom_scaled != g_style_zs0) {
                         UndoRecord r; r.type = UndoRecord::Type::TextBoxStyle;
                         r.box_id = b.id;
                         r.old_r = g_style_r0; r.old_g = g_style_g0;
                         r.old_b = g_style_b0; r.old_fs = g_style_fs0;
+                        r.old_zoom_scaled = g_style_zs0;
                         push_undo(r);
                     }
                     break;
@@ -459,7 +462,7 @@ void draw_canvas_text_boxes() {
         if (g_selected_box >= 0) {
             for (auto& b : g_text_boxes)
                 if (b.id == g_selected_box) {
-                    g_style_r0 = b.r; g_style_g0 = b.g; g_style_b0 = b.b; g_style_fs0 = b.font_size;
+                    g_style_r0 = b.r; g_style_g0 = b.g; g_style_b0 = b.b; g_style_fs0 = b.font_size; g_style_zs0 = b.zoom_scaled;
                     break;
                 }
         }

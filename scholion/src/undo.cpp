@@ -99,7 +99,7 @@ void undo_last() {
         case UndoRecord::Type::TextBoxStyle:
             for (auto& b : g_text_boxes)
                 if (b.id == r.box_id) {
-                    b.r = r.old_r; b.g = r.old_g; b.b = r.old_b; b.font_size = r.old_fs;
+                    b.r = r.old_r; b.g = r.old_g; b.b = r.old_b; b.font_size = r.old_fs; b.zoom_scaled = r.old_zoom_scaled;
                     break;
                 }
             break;

@@ -38,6 +38,7 @@ struct UndoRecord {
     CanvasTextBox deleted_box = {};
     std::string   prev_text;
     float old_r = 0, old_g = 0, old_b = 0, old_fs = 0;
+    bool  old_zoom_scaled = false;
 
     AnnotStroke    erased_stroke    = {};
     int            canvas_idx       = -1;   // index for ErasedCanvasStroke restore
