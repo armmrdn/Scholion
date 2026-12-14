@@ -1116,7 +1116,7 @@ static void draw_context_menu() {
                         ImGui::CloseCurrentPopup();
                     }
                     ImGui::SetItemTooltip("Take just this page out of the group (the rest stay grouped)");
-                    if (ImGui::MenuItem("Ungroup")) {
+                    if (ImGui::MenuItem("Ungroup All")) {
                         ungroup_group(page->group_id);
                         ImGui::CloseCurrentPopup();
                     }
@@ -1140,7 +1140,7 @@ static void draw_context_menu() {
                 if (!text.empty()) glfwSetClipboardString(g_window, text.c_str());
             }
             ImGui::Separator();
-            if (ImGui::MenuItem("Reveal in Finder")) {
+            if (ImGui::MenuItem("Reveal in Folder")) {
                 reveal_in_file_manager(doc->path);
             }
             ImGui::Separator();

@@ -398,7 +398,7 @@ void draw_references_tab() {
         {
             const char* tt_line2 = offline
                 ? "Double-click to relink this document"
-                : "Double-click to reveal in Finder";
+                : "Double-click to reveal in folder";
             const char* tt_line1 = doc.show_threads
                 ? "Click to hide connection threads"
                 : "Click to show connection threads";

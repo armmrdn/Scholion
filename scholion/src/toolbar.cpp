@@ -147,6 +147,7 @@ void draw_toolbar_ui() {
             ImGui::SameLine();
             if (ImGui::Checkbox("Scale", &g_tbox_zoom_scaled)) {
                 float zoom = g_canvas.get_zoom();
+                bool found = false;
                 for (auto& b : g_text_boxes) {
                     if (b.id == g_selected_box) {
                         b.zoom_scaled = g_tbox_zoom_scaled;
@@ -155,8 +156,16 @@ void draw_toolbar_ui() {
                         // disabling → multiply stored size by zoom (screen px stays the same)
                         b.font_size = g_tbox_zoom_scaled ? b.font_size / zoom : b.font_size * zoom;
                         g_tbox_font_size = b.font_size;
+                        found = true;
                         break;
                     }
+                }
+                if (!found) {
+                    // No box selected: compensate the default so new boxes
+                    // don't appear micro-sized at sub-1× zoom when Scale is on.
+                    g_tbox_font_size = g_tbox_zoom_scaled
+                        ? g_tbox_font_size / zoom
+                        : g_tbox_font_size * zoom;
                 }
             }
             ImGui::SetItemTooltip("Scale text with zoom so it stays proportional to the page");
