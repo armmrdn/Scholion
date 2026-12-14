@@ -1,6 +1,6 @@
 # Scholion — TODO / Backlog
 
-Consolidated backlog (updated 2026-07-28). Tiered by when it must happen. The **Completed**
+Consolidated backlog (updated 2026-12-14). Tiered by when it must happen. The **Completed**
 archive is at the bottom.
 
 ---
@@ -93,11 +93,12 @@ High structural value, high regression risk — intentionally **not** in v1.4. G
       Fine at the stated ~100-page ceiling; a spatial index is needed to scale materially beyond it.
 - [ ] **Keep MuPDF current.** MuPDF has a real CVE history; track upstream and bump the bundled
       version periodically (calls are already `fz_try`/`fz_catch`-wrapped, so crashes are contained).
-- [ ] **`doc.hue` stability.** Document color is derived from load order, so a doc's hue (and its
-      group's boundary color) can shift if docs are added/removed between sessions. Persist the hue
-      per document to fix the cosmetic instability.
-- [ ] **Build-system dedup.** A new source file must be added to all three CMakeLists — a documented
-      footgun. Factor the shared source list into one `*.cmake` include.
+- [x] **`doc.hue` stability.** ✅ DONE (2026-12-14): `hue_r/g/b` now serialized per document;
+      restored on load for both present and missing-PDF placeholder paths. Old files fall back to
+      the palette assignment, so there is no regression on v1.4 projects.
+- [x] **Build-system dedup.** ✅ DONE (1.5 Phase 3 Step 1): shared source list factored into
+      `cmake/sources.cmake`; all three CMakeLists `include()` it. Adding a new `.cpp` is now a
+      one-line change in one file.
 - [ ] **Repo consolidation / de-cruft before the next major push.** Sweep the whole repository and
       keep only assets and files that are actively used: prune stale/duplicate docs (SESSION_SUMMARY,
       redundant CLAUDE/README overlap), dead scripts, orphaned resources, leftover local backup
@@ -124,6 +125,17 @@ High structural value, high regression risk — intentionally **not** in v1.4. G
 ---
 
 ## Completed
+
+### ✓ `doc.hue` persistence — 2026-12-14
+`hue_r/g/b` serialized per document in `.scholion`; restored on load for both present and
+missing-PDF placeholder docs. Removes the load-order dependency that could shift a document's
+color stripe when other docs were added or removed between sessions. Old v1.4 files fall back
+to palette assignment on first load, then lock in the color on next save.
+
+### ✓ Build-system dedup — 1.5 Phase 3 Step 1 (2026-07-30)
+Shared source list factored into `cmake/sources.cmake`; all three CMakeLists `include()` it via
+`list(TRANSFORM PREPEND)`. Adding a new `.cpp` is a one-line change in one file — the documented
+"three CMakeLists" footgun is gone.
 
 ### ✓ Dev/benchmark code stripped — 2026-07-28
 Removed the `--benchmark` `run_benchmark()` block + arg handler, the CSV-logger/Developer-Mode code

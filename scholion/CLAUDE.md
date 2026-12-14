@@ -196,7 +196,7 @@ Recent projects persisted to `~/.scholion_recents` (10 entries).
     source generated, AppIcon.ico converted (6 sizes), DPI-awareness manifest, Windows resource
     file, `setup_windows.ps1` one-script environment bootstrap. CI builds MuPDF from source
     (cached). `Scholion-Windows.zip` ships with all MinGW DLLs bundled.
-29. ◑ **1.5 — internal refactor (behavior-preserving; on `refactor/1.5`).** Full plan +
+29. ✅ **1.5 — internal refactor (behavior-preserving; on `refactor/1.5`).** Full plan +
     per-step record in `docs/REFACTOR-1.5.md`.
     **Phase 0** — headless regression net: `src/selftest.cpp` (`Scholion --selftest`, runs in CI,
     non-zero exit fails the build) + the manual `docs/SMOKE-TEST.md` checklist.
