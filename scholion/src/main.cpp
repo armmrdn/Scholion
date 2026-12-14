@@ -1724,11 +1724,15 @@ int main(int argc, char* argv[]) {
             0,
         };
         ImFontConfig cfg;
-        cfg.OversampleH = 2;
-        cfg.OversampleV = 1;
+        cfg.OversampleH = 3;
+        cfg.OversampleV = 2;
         cfg.PixelSnapH  = true;
+        // Load at physical pixels so the atlas is sharp on HiDPI (Retina 2×, etc.).
+        // FontGlobalScale is set to 1/content_scale so ImGui's logical size stays at 15 px.
+        float load_px = 15.0f * g_content_scale;
         ImGui::GetIO().Fonts->AddFontFromMemoryCompressedTTF(
-            dejavu_sans_compressed_data, dejavu_sans_compressed_size, 15.0f, &cfg, font_ranges);
+            dejavu_sans_compressed_data, dejavu_sans_compressed_size, load_px, &cfg, font_ranges);
+        ImGui::GetIO().FontGlobalScale = 1.0f / g_content_scale;
     }
 
     try { load_prefs(); } catch (...) {}   // guard against filesystem exceptions on second run

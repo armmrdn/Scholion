@@ -8,9 +8,9 @@
 
 
 void PdfLoader::set_content_scale(float s) {
-    // Cap at 1.5× — enough to match physical pixels on 2× Retina at normal reading
-    // zoom without the 4× VRAM cost of a full 2× DPI multiplier.
-    m_content_scale = (s > 1.5f) ? 1.5f : (s < 1.0f ? 1.0f : s);
+    // Cap at 2.0× — matches physical pixels on standard 2× Retina displays.
+    // 3× desktop displays are rare; 2× covers the common case without excess VRAM cost.
+    m_content_scale = (s < 1.0f) ? 1.0f : (s > 2.0f) ? 2.0f : s;
 }
 
 PdfLoader::PdfLoader() {

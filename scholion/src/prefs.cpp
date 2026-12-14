@@ -128,10 +128,16 @@ void apply_theme(bool dark) {
         ImGui::StyleColorsLight();
         ImGui::GetStyle().Colors[ImGuiCol_WindowBg] = ImVec4(0.94f, 0.93f, 0.91f, 0.96f);
     }
-    ImGui::GetStyle().WindowRounding   = 6.0f;
-    ImGui::GetStyle().PopupRounding    = 5.0f;
-    ImGui::GetStyle().FrameRounding    = 4.0f;
-    ImGui::GetStyle().WindowBorderSize = 0.0f;
+    ImGuiStyle& sty = ImGui::GetStyle();
+    sty.WindowRounding   = 6.0f;
+    sty.PopupRounding    = 5.0f;
+    sty.FrameRounding    = 4.0f;
+    sty.WindowBorderSize = 0.0f;
+    // Tighter padding — ImGui defaults ({8,8}/{4,3}/{8,4}) make everything feel oversized.
+    // These match the Dear ImGui "compact" preset used in most premium-feeling tool UIs.
+    sty.WindowPadding = {6.0f, 6.0f};
+    sty.FramePadding  = {5.0f, 3.0f};
+    sty.ItemSpacing   = {6.0f, 4.0f};
 }
 
 // Apply the theme AND the UI scale together. Use this everywhere theme or scale changes.
@@ -145,6 +151,9 @@ void apply_appearance() {
     ImGui::GetStyle() = ImGuiStyle();   // clean default metrics + colors (no accumulated scale)
     apply_theme(g_settings.dark_mode);
     float s = g_settings.large_ui ? SCHOLION_UI_SCALE_LARGE : 1.0f;
-    ImGui::GetIO().FontGlobalScale = s;
+    // Divide by content_scale: the atlas was baked at base_px * content_scale, so
+    // FontGlobalScale = 1/content_scale keeps logical size at base_px. The UI-scale
+    // multiplier (s) stacks on top of that.
+    ImGui::GetIO().FontGlobalScale = s / g_content_scale;
     if (s != 1.0f) ImGui::GetStyle().ScaleAllSizes(s);
 }

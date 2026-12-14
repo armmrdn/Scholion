@@ -139,15 +139,25 @@ void draw_toolbar_ui() {
             ImGui::SetItemTooltip("Text color");
             ImGui::SameLine();
             ImGui::SetNextItemWidth(52.0f);
-            if (ImGui::DragFloat("##tboxsz", &g_tbox_font_size, 0.5f, 10.0f, 48.0f, "%.0fpt")) {
+            if (ImGui::DragFloat("##tboxsz", &g_tbox_font_size, 0.5f, 8.0f, 96.0f, "%.0fpt")) {
                 for (auto& b : g_text_boxes)
                     if (b.id == g_selected_box) { b.font_size = g_tbox_font_size; break; }
             }
             ImGui::SetItemTooltip("Font size");
             ImGui::SameLine();
             if (ImGui::Checkbox("Scale", &g_tbox_zoom_scaled)) {
-                for (auto& b : g_text_boxes)
-                    if (b.id == g_selected_box) { b.zoom_scaled = g_tbox_zoom_scaled; break; }
+                float zoom = g_canvas.get_zoom();
+                for (auto& b : g_text_boxes) {
+                    if (b.id == g_selected_box) {
+                        b.zoom_scaled = g_tbox_zoom_scaled;
+                        // Preserve the apparent on-screen size when toggling:
+                        // enabling  → divide stored size by zoom (canvas*canonical = same screen px)
+                        // disabling → multiply stored size by zoom (screen px stays the same)
+                        b.font_size = g_tbox_zoom_scaled ? b.font_size / zoom : b.font_size * zoom;
+                        g_tbox_font_size = b.font_size;
+                        break;
+                    }
+                }
             }
             ImGui::SetItemTooltip("Scale text with zoom so it stays proportional to the page");
         }
