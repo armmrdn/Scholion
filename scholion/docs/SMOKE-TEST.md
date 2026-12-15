@@ -56,7 +56,8 @@ if any step behaves differently than before, that's a regression.
       clicking the other tab switches to it.
 - [ ] Notes stay attached to the **correct** quote after adding/removing other highlights.
 - [ ] **Export .html** writes a readable file — including when the typed name contains dots or
-      symbols or omits the extension (`.html` is appended). Open Documents list: single-click toggles colored
+      symbols or omits the extension (`.html` is appended). Typing `notes` where
+      `notes.html` already exists asks before replacing it; **No** writes nothing. Open Documents list: single-click toggles colored
       threads; double-click reveals in folder / relinks a moved PDF.
 
 ## 5. Arrange & rotate

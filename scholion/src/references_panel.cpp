@@ -71,7 +71,23 @@ void draw_references_tab() {
                            [](unsigned char c) { return (char)std::tolower(c); });
             if (ext != ".html" && ext != ".htm")
                 path_str += ".html";
-            FILE* f = fopen(path_str.c_str(), "w");
+            // The dialog only checked the name as typed, so if appending the extension now
+            // names an existing file, ask before replacing it (the dialog never got the chance).
+            bool write_ok = true;
+            std::error_code ec;
+            if (path_str != out_path && fs::exists(path_str, ec)) {
+                std::string msg = fs::path(path_str).filename().string() +
+                                  " already exists. Replace it?";
+#ifndef __APPLE__
+                before_file_dialog();
+#endif
+                write_ok = tinyfd_messageBox("Export References", msg.c_str(),
+                                             "yesno", "warning", 0) == 1;
+#ifndef __APPLE__
+                after_file_dialog();
+#endif
+            }
+            FILE* f = write_ok ? fopen(path_str.c_str(), "w") : nullptr;
             if (f) {
                 // Escape < > & " for safe HTML embedding
                 auto esc = [](const std::string& s) {

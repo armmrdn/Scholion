@@ -223,7 +223,7 @@ Recent projects persisted to `~/.scholion_recents` (10 entries).
 30. 🚧 **1.5.1 — smoke-test fixes (on `develop`).** Settings Appearance + Canvas Grid are visual tile
     buttons (grid tiles preview the selected light/dark canvas). Default UI scale 0.95, Larger UI 1.2.
     "Ungroup All" → **Dissolve Group**. References note box takes focus on the first click.
-    Export .html always writes a `.html` file. Clicking the panel's active tab closes it.
+    Export .html always writes a `.html` file (and asks before replacing one the dialog never saw). Clicking the panel's active tab closes it.
     **Per-page stacking:** `Document::z_layer` replaced by `Page::z` + `pages_back_to_front()`; fixes
     drags grabbing the page underneath (hit test and renderer disagreed on order) and note flags
     showing through pages laid over them (flags are now clipped against higher pages).
