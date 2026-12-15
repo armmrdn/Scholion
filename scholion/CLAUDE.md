@@ -55,6 +55,7 @@ units (it is now ~2,280 lines: platform/GL/GLFW init, the frame loop, `new_proje
 | `groups.cpp` | `groups.h` | Page groups: boundary rings, label tab, drag-to-add, remove-flash |
 | `toolbar.cpp` | `toolbar.h` | Floating toolbar + the active tool's property strip |
 | `settings.cpp` | `settings.h` | Settings modal |
+| `loading_overlay.cpp` | `loading_overlay.h` | Centred "Loading workspace" message + progress while an opened project's pages first rasterize |
 | `dialogs.cpp` | `dialogs.h` | Startup chooser + quit confirmation (`QuitState`) |
 | `prefs.cpp` | `prefs.h` | Per-**user** state: preferences file, recent projects, theme/UI-scale application |
 | `undo.cpp` | `undo.h` | The undo stack (`push_undo` / `undo_last` / `clear_undo_stack`) |
@@ -232,6 +233,10 @@ Recent projects persisted to `~/.scholion_recents` (10 entries).
     **Normalize Size** keeps one uniform factor per document but scales each page about its own
     centre (it used to scale about the document centroid, sliding pages away). **Zoom to Fit
     Document** became **Zoom to Fit Page** (fitting a spread-out document zoomed far out).
+    **Loading workspace** message (`loading_overlay.cpp`): after a project opens, a centred,
+    click-through panel shows a progress bar and the file being rendered until every page has a
+    texture, then fades; skipped entirely if loading finishes within 0.25 s. **Sharpening** line in
+    the F3 status overlay (spinner + count) while High-tier tiles are pending (`rast_pending_tiles()`).
 
 ## History
 

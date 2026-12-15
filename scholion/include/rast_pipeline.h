@@ -17,6 +17,10 @@ void stream_lod(bool vram_changed);
 // loop awake (loading shimmer, prompt tile uploads) instead of idling mid-load.
 bool rast_pending();
 
+// High-detail tiles queued, being rasterized, or waiting to upload. Drives the status overlay's
+// "Sharpening" indicator while close-zoom detail streams in. Locks the queue briefly.
+int rast_pending_tiles();
+
 // Called from load_pdf and panel interactions
 void enqueue_rast(const std::string& doc_path,
                   std::shared_ptr<PdfLoader> loader,

@@ -12,8 +12,14 @@ if any step behaves differently than before, that's a regression.
 - [ ] Bare launch shows the **startup chooser** (logo, title, prompt, four buttons) — all centered.
 - [ ] "Add PDF File(s)" / "Add Folder" / "Open Project" each work; "Blank Canvas" opens empty.
 
+- [ ] Open a large existing project → a centred **Loading workspace** panel shows a progress bar and
+      the file being rendered; the canvas is still pannable underneath; it fades out once every page
+      has appeared. A tiny project opens without the panel flashing.
+
 ## 1. Navigate & select
 - [ ] Scroll zooms on the cursor; middle-drag and **Space+drag** pan; **Cmd/Ctrl+0** fits all.
+- [ ] Zoom past ~2.5× on a text page → the bottom-left status overlay shows **Sharpening (N)** with a
+      spinner while detail streams in, and the line disappears once the page is sharp.
 - [ ] Click selects a page (dotted border + threads); **Shift+click** selects the whole document;
       **Cmd/Ctrl+click** toggles one page; rubber-band from empty canvas selects; **Cmd/Ctrl+A** all.
 - [ ] Drag a selected page (or group of selected pages) — moves rigidly. **Esc** clears selection.

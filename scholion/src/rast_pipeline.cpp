@@ -42,6 +42,7 @@ static std::thread             g_rast_thread;
 // report work-in-progress during the brief window when the active task is not in
 // any of the tracked collections (popped from the queue, not yet in ready).
 static std::atomic<bool>       g_rast_working{false};
+static std::atomic<bool>       g_rast_working_tile{false};   // the in-progress task is a tile
 
 // Backpressure cap: worker pauses once this many completed tiles are queued.
 // 16 tiles * 256 KB = 4 MB max in the ready queue; uploading that per frame
@@ -75,6 +76,7 @@ static void rast_worker() {
             g_rast_inflight.erase(rast_key(task.doc_path, task.page_index, task.tier,
                                            task.tile_col, task.tile_row));
         }
+        g_rast_working_tile.store(task.tile_col >= 0, std::memory_order_release);
         g_rast_working.store(true, std::memory_order_release);
         auto buf = task.loader->rasterize_to_buffer(task.page_index, task.tier,
                                                      task.tile_col, task.tile_row);
@@ -188,6 +190,15 @@ bool rast_pending() {
     if (g_rast_working.load(std::memory_order_acquire)) return true;
     std::lock_guard<std::mutex> lk(g_rast_mutex);
     return !g_rast_tasks.empty() || !g_rast_inflight.empty() || !g_rast_ready.empty();
+}
+
+int rast_pending_tiles() {
+    int n = (g_rast_working.load(std::memory_order_acquire) &&
+             g_rast_working_tile.load(std::memory_order_acquire)) ? 1 : 0;
+    std::lock_guard<std::mutex> lk(g_rast_mutex);
+    for (const auto& t : g_rast_tasks) if (t.tile_col >= 0) ++n;
+    for (const auto& r : g_rast_ready) if (r.tile_col >= 0) ++n;
+    return n;
 }
 
 bool drain_rast_results() {

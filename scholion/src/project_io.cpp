@@ -1,4 +1,5 @@
 #include "project_io.h"
+#include "loading_overlay.h"
 #include "app_state.h"
 // Vendored JSON library (BSD-2, header-only) — Phase 2 will migrate the hand-rolled parser
 // onto it. Included now (unused) to verify it compiles in our toolchain. INT64 support so page
@@ -843,6 +844,7 @@ void load_project_from_path(const std::string& path) {
     g_last_save_wall = std::time(nullptr);  // in sync as of open (g_load_ok set by header check)
     add_to_recents(path);
     update_window_title();
+    loading_overlay_begin();   // pages now stream in on the rasterizer thread
 
     if (g_debug) {
         int n_hl = 0, n_note = 0, n_stroke = 0;

@@ -20,6 +20,7 @@ set(SCHOLION_SHARED_SOURCES
     input.cpp
     renderer.cpp
     overlay.cpp
+    loading_overlay.cpp
     pdf_loader.cpp
     texture_cache.cpp
     selftest.cpp

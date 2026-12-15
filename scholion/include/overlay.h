@@ -2,9 +2,9 @@
 
 class Canvas;
 
-/// Small always-visible debug overlay pinned to the bottom-left corner.
-/// Shows a colored FPS health dot, page count, and the current zoom %.
-/// Toggled with F3.
+/// Small always-visible status overlay pinned to the bottom-left corner.
+/// Shows a colored FPS health dot, page count, the current zoom %, and — only while close-zoom
+/// detail is still streaming in — a "Sharpening" line with a spinner. Toggled with F3.
 class PerformanceOverlay {
 public:
     // Feed per-frame timing; maintains a rolling FPS average. `active` is false
@@ -24,6 +24,9 @@ public:
     // Page count tracking; defaults to 0/0.
     void set_page_count(int shown, int total) { m_pages_shown = shown; m_pages_total = total; }
 
+    // High-detail tiles still pending (see rast_pending_tiles); 0 hides the Sharpening line.
+    void set_pending_tiles(int n) { m_pending_tiles = n; }
+
     float fps() const { return m_fps; }
 
 private:
@@ -36,6 +39,7 @@ private:
 
     int   m_pages_shown = 0;
     int   m_pages_total = 0;
+    int   m_pending_tiles = 0;
 
     bool  m_visible = true;  // visible by default for now; F3 toggles
 };

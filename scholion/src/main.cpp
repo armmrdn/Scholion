@@ -12,6 +12,7 @@
 #include "rast_pipeline.h"
 #include "renderer.h"
 #include "overlay.h"
+#include "loading_overlay.h"
 #include "pdf_loader.h"
 #include "save_feedback.h"
 #include "texture_cache.h"
@@ -1172,6 +1173,7 @@ static void new_project() {
     g_next_page_id  = 1;
     g_page_z_counter = 0;
     groups_reset();   // clear transient group editing/drag/flash state
+    loading_overlay_reset();
     g_load_ok = true; g_dirty = false; g_last_save_wall = 0;   // fresh, unsaved state
     g_selected_box = g_editing_box = -1;
     g_prev_selected_box = g_prev_editing_box = -1;
@@ -1627,6 +1629,7 @@ static bool app_wants_animation() {
     if (g_search_running.load(std::memory_order_acquire))  return true;  // search spinner
     if (g_startup_chooser)                                 return true;  // modal with hover states
     if (groups_animating())                                return true;  // group-removal flash fading
+    if (loading_overlay_animating())                       return true;  // loading message / fade-out
 
     if (ImGui::IsAnyMouseDown())        return true;  // drag / pan / draw in progress
     if (ImGui::GetIO().WantTextInput)   return true;  // caret blink while editing text
@@ -2121,6 +2124,7 @@ int main(int argc, char* argv[]) {
         update_item_drag_reconcile();        // continue/finish a unified page+box drag
         draw_canvas_text_boxes();  // above the other canvas marks, still below ImGui windows
         draw_cursor_tool_icon();   // topmost canvas layer, still below the ImGui windows
+        draw_loading_overlay();    // centred status over the canvas while a project streams in
         draw_toolbar_ui();
         draw_context_menu();
         draw_canvas_context_menu();
@@ -2162,6 +2166,7 @@ int main(int argc, char* argv[]) {
                     if (is_page_visible(pg)) ++visible_pages;
                 }
             overlay.set_page_count(visible_pages, total_pages);
+            overlay.set_pending_tiles(overlay.visible() ? rast_pending_tiles() : 0);
         }
 
         // Standing save-status indicator (top-left, below the toolbar): always tells the user

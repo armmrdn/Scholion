@@ -71,6 +71,20 @@ void PerformanceOverlay::draw(const Canvas& canvas) {
 
         ImGui::Text("%d/%d pages", m_pages_shown, m_pages_total);
         ImGui::Text("Zoom: %.0f%%", canvas.get_zoom_percentage());
+
+        // Close-zoom detail still streaming: a spinning arc + live tile count, so a soft page
+        // reads as "on its way" rather than "this is as sharp as it gets". The render loop stays
+        // awake while tiles are pending (rast_pending), which keeps the arc turning.
+        if (m_pending_tiles > 0) {
+            ImVec2 sp0 = ImGui::GetCursorScreenPos();
+            ImVec2 c   = ImVec2(sp0.x + radius, sp0.y + line_h * 0.5f);
+            float  a0  = (float)ImGui::GetTime() * 6.0f;
+            dl->PathArcTo(c, radius - 1.0f, a0, a0 + 4.2f, 16);
+            dl->PathStroke(IM_COL32(120, 165, 245, 255), 0, 2.0f);
+            ImGui::Dummy(ImVec2(radius * 2.0f, line_h));
+            ImGui::SameLine(0.0f, 6.0f);
+            ImGui::Text("Sharpening (%d)", m_pending_tiles);
+        }
         ImGui::PopStyleVar();   // ItemSpacing (pushed inside this window)
     }
     ImGui::End();
