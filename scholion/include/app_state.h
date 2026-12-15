@@ -31,6 +31,7 @@ extern int                                       g_next_box_id;
 extern std::vector<PageGroup>                    g_groups;
 extern int                                       g_next_group_id;
 extern uint64_t                                  g_next_page_id;   // stable page id counter
+extern int                                       g_page_z_counter; // highest Page::z handed out
 extern bool                                      g_debug;
 extern GLFWwindow*                               g_window;
 extern float                                     g_panel_w;

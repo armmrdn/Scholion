@@ -247,6 +247,35 @@ static void test_project_validation() {
     }
 }
 
+// Paint order is the single source of truth for what is "on top": the renderer, both page hit
+// tests, and the note-flag occlusion pass all consume it.
+static void test_stacking_order() {
+    std::vector<Document> docs(2);
+    docs[0].pages.resize(3);
+    docs[1].pages.resize(1);
+    int counter = 0;
+    for (auto& d : docs) stack_unplaced_pages_on_top(d.pages, counter);
+
+    // Freshly stacked: later documents above earlier ones; page 0 on top of its own fan.
+    auto o = pages_back_to_front(docs);
+    CHECK(o.size() == 4 && o.back().di == 1 && o.back().pi == 0,
+          "fresh stack: doc1 should be front-most");
+    CHECK(o.size() == 4 && o[0].di == 0 && o[0].pi == 2 && o[2].di == 0 && o[2].pi == 0,
+          "fresh stack: doc0 fan should paint page 2 first, page 0 last");
+
+    // Raising a back page of doc0 puts it above everything, including doc1.
+    docs[0].pages[2].z = ++counter;
+    o = pages_back_to_front(docs);
+    CHECK(!o.empty() && o.back().di == 0 && o.back().pi == 2, "raised page is not front-most");
+
+    // Pages that already have a slot keep it; only z == 0 pages are placed.
+    int before = docs[0].pages[2].z;
+    docs[0].pages.push_back(Page{});
+    stack_unplaced_pages_on_top(docs[0].pages, counter);
+    CHECK(docs[0].pages[2].z == before, "stack_unplaced_pages_on_top moved an already-placed page");
+    CHECK(docs[0].pages[3].z == counter, "new page did not land on top");
+}
+
 int run_selftest() {
     printf("Scholion self-test — save/load round-trip\n");
     namespace fs = std::filesystem;
@@ -271,6 +300,7 @@ int run_selftest() {
             p.world_w    = 600.0f + i;
             p.world_h    = 800.0f + i;
             p.rotation   = (i == 1) ? 90 : 0;
+            p.z          = 50 - (int)next_id % 50;   // non-default stacking that must round-trip
             d.pages.push_back(p);
         }
         g_documents.push_back(std::move(d));
@@ -325,6 +355,10 @@ int run_selftest() {
               (unsigned long long)g_documents[1].pages[0].id);
         CHECK(approx(p00.world_pos.x, 100.0f, 0.01f) && approx(p00.world_pos.y, 200.0f, 0.01f),
               "page0 position not restored");
+        CHECK(p00.z == 48 && g_documents[0].pages[1].z == 47 && g_documents[1].pages[0].z == 46,
+              "page stacking (z) not restored (%d, %d, %d)",
+              p00.z, g_documents[0].pages[1].z, g_documents[1].pages[0].z);
+        CHECK(g_page_z_counter >= 48, "z counter %d below highest loaded z", g_page_z_counter);
         CHECK(approx(p00.world_w, 600.0f, 0.05f) && approx(p00.world_h, 800.0f, 0.05f),
               "page0 size not restored");
         CHECK(g_documents[0].pages[1].rotation == 90, "page1 rotation %d != 90",
@@ -419,6 +453,7 @@ int run_selftest() {
 
     // ----- Malformed / corrupt project-file hardening -----
     test_project_validation();
+    test_stacking_order();
 
     // ----- Undo of data-model operations -----
     test_undo();

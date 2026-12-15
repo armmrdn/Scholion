@@ -1,6 +1,7 @@
 #pragma once
 
 #include "canvas.h"
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -102,6 +103,7 @@ struct Page {
     float world_h    = 0.0f;
     int   rotation   = 0;           // clockwise degrees: 0, 90, 180, 270
     int   group_id   = 0;           // ad-hoc page group; 0 = ungrouped (see PageGroup)
+    int   z          = 0;           // stacking order across the whole canvas; higher = on top
 
     PageAnnotations annots;          // persistent highlights and pen strokes
 
@@ -150,8 +152,6 @@ struct Document {
     float hue_g = 0.5f;
     float hue_b = 0.5f;
 
-    int z_layer = 0;      // z-order for rendering; higher = on top
-
     // True when the referenced PDF could not be found at load time. The document
     // is kept as a placeholder (pages + annotations preserved, no textures) so its
     // reference and annotations survive a re-save and indices stay aligned.
@@ -165,6 +165,33 @@ struct Document {
     // Thread visibility: toggled from the Open Documents list in the References tab.
     bool show_threads = false;
 };
+
+// --- Stacking order ----------------------------------------------------------
+
+struct PageRef { int di, pi; };   // g_documents[di].pages[pi]
+
+/// Back-to-front paint order. The renderer, every page hit test, and canvas overlays that sit
+/// on pages (note flags) must all use this, so what is clicked is what is seen on top.
+inline std::vector<PageRef> pages_back_to_front(const std::vector<Document>& docs) {
+    std::vector<PageRef> order;
+    for (int di = 0; di < (int)docs.size(); ++di)
+        for (int pi = 0; pi < (int)docs[di].pages.size(); ++pi)
+            order.push_back({di, pi});
+    std::sort(order.begin(), order.end(), [&](const PageRef& a, const PageRef& b) {
+        int za = docs[a.di].pages[a.pi].z, zb = docs[b.di].pages[b.pi].z;
+        if (za   != zb)   return za < zb;
+        if (a.di != b.di) return a.di < b.di;
+        return a.pi > b.pi;   // within a fan, lower page index sits on top
+    });
+    return order;
+}
+
+/// Give pages that have no stacking slot yet (z == 0) fresh slots above everything, highest
+/// page index first so page 0 ends up on top of its fan.
+inline void stack_unplaced_pages_on_top(std::vector<Page>& pages, int& z_counter) {
+    for (int pi = (int)pages.size() - 1; pi >= 0; --pi)
+        if (pages[pi].z == 0) pages[pi].z = ++z_counter;
+}
 
 // --- Page group (ad-hoc cross-document cluster) -----------------------------
 

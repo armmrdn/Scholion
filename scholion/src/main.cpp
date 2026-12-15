@@ -108,6 +108,7 @@ std::vector<Document>                    g_documents;
 std::vector<PageGroup>                   g_groups;
 int                                      g_next_group_id = 1;
 uint64_t                                 g_next_page_id  = 1;   // monotonic; 0 = unassigned
+int                                      g_page_z_counter = 0;
 std::vector<std::shared_ptr<PdfLoader>>  g_loaders;
 TextureCache                             g_cache;
 float                                    g_content_scale = 1.0f;
@@ -283,6 +284,9 @@ void load_pdf(const std::string& path) {
     // Assign a stable id to every freshly-loaded page. A project load calls this too, then
     // restores the saved ids over these (see load_project_from_path).
     for (auto& page : doc.pages) page.id = g_next_page_id++;
+    // New imports land on top of everything already on the canvas. A project load restores
+    // saved z over these; legacy files without z keep this file-order stacking.
+    stack_unplaced_pages_on_top(doc.pages, g_page_z_counter);
 
     // Register document immediately so it appears on canvas; pages show as
     // warm-white placeholders until background rasterization completes. A locked
@@ -333,18 +337,11 @@ void zoom_to_fit() {
 }
 
 // Arrow key selection navigation: find next/prev page in document order.
-// Iterates all docs sorted by z_layer, flattens pages, finds current page, returns ±1 neighbor.
 Page* next_page_in_order(Page* from, int dir) {
     if (!from) return nullptr;
-    std::vector<int> order(g_documents.size());
-    std::iota(order.begin(), order.end(), 0);
-    std::sort(order.begin(), order.end(), [](int a, int b) {
-        return g_documents[a].z_layer < g_documents[b].z_layer;
-    });
-
     std::vector<Page*> all_pages;
-    for (int di : order)
-        for (auto& page : g_documents[di].pages)
+    for (auto& doc : g_documents)
+        for (auto& page : doc.pages)
             all_pages.push_back(&page);
 
     for (size_t i = 0; i < all_pages.size(); ++i) {
@@ -422,11 +419,13 @@ bool relink_document(int doc_idx, const std::string& new_path) {
                 fp.id        = op.id;         // preserve stable identity across the relink
                 fp.world_pos = op.world_pos;
                 fp.group_id  = op.group_id;   // keep the page in its group across a relink
+                fp.z         = op.z;
                 fp.annots    = std::move(op.annots);
                 break;
             }
     // Any fresh page with no old counterpart (new PDF has more pages) gets a new id.
     for (auto& fp : fresh.pages) if (fp.id == 0) fp.id = g_next_page_id++;
+    stack_unplaced_pages_on_top(fresh.pages, g_page_z_counter);
 
     fresh.stack_origin = old.stack_origin;
     fresh.hue_r = old.hue_r; fresh.hue_g = old.hue_g; fresh.hue_b = old.hue_b;
@@ -1174,6 +1173,7 @@ static void new_project() {
     g_groups.clear();
     g_next_group_id = 1;
     g_next_page_id  = 1;
+    g_page_z_counter = 0;
     groups_reset();   // clear transient group editing/drag/flash state
     g_load_ok = true; g_dirty = false; g_last_save_wall = 0;   // fresh, unsaved state
     g_selected_box = g_editing_box = -1;
@@ -1329,34 +1329,71 @@ static void erase_canvas_strokes_at_cursor() {
 
 // --- Canvas note badges (drawn via ImGui background list, on top of GL) ----
 
+struct ScreenRect { float x0, y0, x1, y1; };
+
+// r minus o, as up to four non-overlapping rects appended to out.
+static void subtract_rect(const ScreenRect& r, const ScreenRect& o, std::vector<ScreenRect>& out) {
+    if (o.x1 <= r.x0 || o.x0 >= r.x1 || o.y1 <= r.y0 || o.y0 >= r.y1) { out.push_back(r); return; }
+    if (o.y0 > r.y0) out.push_back({r.x0, r.y0, r.x1, o.y0});
+    if (o.y1 < r.y1) out.push_back({r.x0, o.y1, r.x1, r.y1});
+    float my0 = std::max(r.y0, o.y0), my1 = std::min(r.y1, o.y1);
+    if (o.x0 > r.x0) out.push_back({r.x0, my0, o.x0, my1});
+    if (o.x1 < r.x1) out.push_back({o.x1, my0, r.x1, my1});
+}
+
 static void draw_canvas_note_badges() {
     ImDrawList* dl = ImGui::GetBackgroundDrawList();
     ImVec2      vp = ImGui::GetMainViewport()->Size;
 
     constexpr float BW = 20.0f, BH = 20.0f, GAP = 3.0f;
 
-    for (const auto& doc : g_documents) {
-        for (const auto& page : doc.pages) {
-            if (page.annots.notes.empty()) continue;
+    // Flags are drawn over the GL frame, so they must be cut away wherever a page painted
+    // above their own page covers them.
+    std::vector<PageRef>    order = pages_back_to_front(g_documents);
+    std::vector<ScreenRect> page_rects;
+    page_rects.reserve(order.size());
+    for (const PageRef& r : order) {
+        const Page& pg = g_documents[r.di].pages[r.pi];
+        Vec2 a = g_canvas.world_to_screen(pg.world_pos);
+        Vec2 b = g_canvas.world_to_screen({pg.world_pos.x + pg.world_w, pg.world_pos.y + pg.world_h});
+        page_rects.push_back({std::min(a.x, b.x), std::min(a.y, b.y),
+                              std::max(a.x, b.x), std::max(a.y, b.y)});
+    }
 
-            // Top-right corner of page in screen space
-            Vec2 tr = g_canvas.world_to_screen({page.world_pos.x + page.world_w,
-                                                page.world_pos.y});
+    std::vector<ScreenRect> visible, next;
+    for (size_t k = 0; k < order.size(); ++k) {
+        const Page& page = g_documents[order[k].di].pages[order[k].pi];
+        if (page.annots.notes.empty()) continue;
 
-            // Rough visibility cull
-            float span = (BW + GAP) * (float)page.annots.notes.size();
-            if (tr.x + 20.0f < 0.0f || tr.x - span > vp.x) continue;
-            if (tr.y + BH    < 0.0f || tr.y          > vp.y) continue;
+        // Top-right corner of page in screen space
+        Vec2 tr = g_canvas.world_to_screen({page.world_pos.x + page.world_w,
+                                            page.world_pos.y});
 
-            float cx = tr.x;
-            for (const auto& note : page.annots.notes) {
-                cx -= BW + GAP;
-                ImVec2 tl = {cx,      tr.y};
-                ImVec2 br = {cx + BW, tr.y + BH};
+        // Rough visibility cull
+        float span = (BW + GAP) * (float)page.annots.notes.size();
+        if (tr.x + 20.0f < 0.0f || tr.x - span > vp.x) continue;
+        if (tr.y + BH    < 0.0f || tr.y          > vp.y) continue;
+
+        float cx = tr.x;
+        for (const auto& note : page.annots.notes) {
+            cx -= BW + GAP;
+            ImVec2 tl = {cx,      tr.y};
+            ImVec2 br = {cx + BW, tr.y + BH};
+
+            visible.assign(1, {tl.x, tl.y, br.x, br.y});
+            for (size_t j = k + 1; j < order.size() && !visible.empty(); ++j) {
+                next.clear();
+                for (const auto& v : visible) subtract_rect(v, page_rects[j], next);
+                visible.swap(next);
+            }
+
+            ImVec2 tsz = ImGui::CalcTextSize(note.label.c_str());
+            for (const auto& v : visible) {
+                dl->PushClipRect({v.x0, v.y0}, {v.x1, v.y1}, true);
                 dl->AddRectFilled(tl, br, IM_COL32(50, 110, 210, 220), 3.0f);
-                ImVec2 tsz = ImGui::CalcTextSize(note.label.c_str());
                 dl->AddText({tl.x + (BW - tsz.x) * 0.5f, tl.y + (BH - tsz.y) * 0.5f},
                             IM_COL32(255, 255, 255, 255), note.label.c_str());
+                dl->PopClipRect();
             }
         }
     }

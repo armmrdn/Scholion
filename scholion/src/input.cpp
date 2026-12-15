@@ -232,22 +232,15 @@ Page* InputHandler::resolve_page(uint64_t id) const {
 InputHandler::HitResult InputHandler::hit_test(Vec2 screen_pos) const {
     if (!m_documents) return {nullptr, nullptr};
     Vec2 world = m_canvas.screen_to_world(screen_pos);
-    Document* best_doc  = nullptr;
-    Page*     best_page = nullptr;
-    int       best_z    = -1;
-    for (auto& doc : *m_documents) {
-        for (auto& page : doc.pages) {
-            if (world.x >= page.world_pos.x && world.x <= page.world_pos.x + page.world_w &&
-                world.y >= page.world_pos.y && world.y <= page.world_pos.y + page.world_h) {
-                if (doc.z_layer >= best_z) {
-                    best_z    = doc.z_layer;
-                    best_doc  = &doc;
-                    best_page = &page;
-                }
-            }
-        }
+    auto order = pages_back_to_front(*m_documents);
+    for (auto it = order.rbegin(); it != order.rend(); ++it) {   // front-most first
+        Document& doc  = (*m_documents)[it->di];
+        Page&     page = doc.pages[it->pi];
+        if (world.x >= page.world_pos.x && world.x <= page.world_pos.x + page.world_w &&
+            world.y >= page.world_pos.y && world.y <= page.world_pos.y + page.world_h)
+            return {&doc, &page};
     }
-    return {best_doc, best_page};
+    return {nullptr, nullptr};
 }
 
 void InputHandler::start_multi_drag(Vec2 grab_screen) {

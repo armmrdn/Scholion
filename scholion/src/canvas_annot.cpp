@@ -74,24 +74,20 @@ std::string note_label(int idx) {
 
 Page* hit_test_page(float sx, float sy, int* out_doc_idx) {
     Vec2 world = g_canvas.screen_to_world({sx, sy});
-    int   best_z  = INT_MIN;
-    Page* best    = nullptr;
-    int   best_di = -1;
-    for (int di = 0; di < (int)g_documents.size(); ++di) {
-        const Document& doc = g_documents[di];
-        if (doc.missing || doc.z_layer <= best_z) continue;
-        for (auto& page : const_cast<Document&>(doc).pages) {
-            if (world.x >= page.world_pos.x &&
-                world.x <= page.world_pos.x + page.world_w &&
-                world.y >= page.world_pos.y &&
-                world.y <= page.world_pos.y + page.world_h) {
-                best_z = doc.z_layer; best = &page; best_di = di;
-                break;
-            }
+    auto order = pages_back_to_front(g_documents);
+    for (auto it = order.rbegin(); it != order.rend(); ++it) {   // front-most first
+        if (g_documents[it->di].missing) continue;
+        Page& page = g_documents[it->di].pages[it->pi];
+        if (world.x >= page.world_pos.x &&
+            world.x <= page.world_pos.x + page.world_w &&
+            world.y >= page.world_pos.y &&
+            world.y <= page.world_pos.y + page.world_h) {
+            if (out_doc_idx) *out_doc_idx = it->di;
+            return &page;
         }
     }
-    if (out_doc_idx) *out_doc_idx = best_di;
-    return best;
+    if (out_doc_idx) *out_doc_idx = -1;
+    return nullptr;
 }
 
 Vec2 screen_to_page_norm(const Page& page, float sx, float sy) {

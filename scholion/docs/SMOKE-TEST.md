@@ -17,6 +17,8 @@ if any step behaves differently than before, that's a regression.
 - [ ] Click selects a page (dotted border + threads); **Shift+click** selects the whole document;
       **Cmd/Ctrl+click** toggles one page; rubber-band from empty canvas selects; **Cmd/Ctrl+A** all.
 - [ ] Drag a selected page (or group of selected pages) — moves rigidly. **Esc** clears selection.
+- [ ] Overlap two pages (same document **and** different documents): pressing the visible top page
+      drags *that* page, and pressing any page brings it to the front. Reload → stacking order restored.
 
 ## 2. Tools (each key toggles; only one active at a time)
 - [ ] **P** pen on a page (stays glued through pan/zoom) and on empty canvas (world-locked, in front);
@@ -24,6 +26,8 @@ if any step behaves differently than before, that's a regression.
 - [ ] **H** highlighter Box over text → clean highlight + it appears in **References**; Freehand over a
       figure → translucent marker (no reference).
 - [ ] **F** drops a lettered flag; **E** erases strokes/highlights/canvas marks.
+- [ ] Lay another page over a flagged page's corner → the flag is hidden where covered (partially
+      covered flags are cut cleanly, not shown through).
 - [ ] **T** drag creates a text box; a **fixed** box holds size at any zoom; a **Scale** box grows with
       the page. Double-click edits; **Cmd/Ctrl+C/V** duplicates; **Delete** removes.
 - [ ] With any tool active, dragging the canvas does **not** move pages/boxes underneath.
@@ -35,14 +39,18 @@ if any step behaves differently than before, that's a regression.
 - [ ] Drag another page onto the group and **hold ~0.8s** → it flashes and swallows the page (new ring).
 - [ ] **Double-click the label** → rename (Enter/click-away/Esc all behave).
 - [ ] Right-click a member → **Remove Page from Group** → page flashes its color, boundary snaps in.
-- [ ] **Cmd/Ctrl+Shift+G** (or right-click → Ungroup) dissolves it; pages return to their document.
+- [ ] **Cmd/Ctrl+Shift+G** (or right-click → **Dissolve Group**) dissolves it; pages return to their document.
 
 ## 4. Sidebar & references
 - [ ] Double-click a page opens the panel; **Viewer** reads pages; **References** lists captured quotes.
 - [ ] Disclosure arrow expands the full quote; clicking a reference **zooms to that page**.
-- [ ] Attach a note (placeholder → type → click away); the **X** deletes it reliably; re-edit works.
+- [ ] Attach a note: one click on the placeholder puts the cursor in the field → type → click away;
+      the **X** deletes it reliably; re-edit (one click) works.
+- [ ] With the panel open, clicking the **already-active** Viewer/References tab closes the panel;
+      clicking the other tab switches to it.
 - [ ] Notes stay attached to the **correct** quote after adding/removing other highlights.
-- [ ] **Export .html** writes a readable file. Open Documents list: single-click toggles colored
+- [ ] **Export .html** writes a readable file — including when the typed name contains dots or
+      symbols or omits the extension (`.html` is appended). Open Documents list: single-click toggles colored
       threads; double-click reveals in Finder / relinks a moved PDF.
 
 ## 5. Arrange & rotate

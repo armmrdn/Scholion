@@ -155,6 +155,7 @@ static std::string build_project_json() {
             pg["w"] = jd(page.world_w);     pg["h"] = jd(page.world_h);
             pg["rot"] = ji(page.rotation);
             pg["grp"] = ji(page.group_id);
+            pg["z"]   = ji(page.z);
             pg["id"]  = ji((int64_t)page.id);
             pages.push_back(value(pg));
         }
@@ -374,7 +375,7 @@ void load_project_from_path(const std::string& path) {
     FILE* f = fopen(path.c_str(), "r");
     if (!f) { fprintf(stderr, "load_project: cannot open %s\n", path.c_str()); return; }
 
-    struct SavedPage { int idx; float x, y; float w = 0.0f, h = 0.0f; int rot = 0; int grp = 0; uint64_t id = 0; };
+    struct SavedPage { int idx; float x, y; float w = 0.0f, h = 0.0f; int rot = 0; int grp = 0; int z = 0; uint64_t id = 0; };
     struct SavedDoc  { std::string path; std::string rel; float sox, soy; float hue_r = -1.f, hue_g = -1.f, hue_b = -1.f; std::vector<SavedPage> pages; };
     struct SavedGroup { int id; float r, g, b; std::string name; };
     std::vector<SavedGroup> saved_groups;
@@ -560,6 +561,8 @@ void load_project_from_path(const std::string& path) {
                         sp.w = (float)num(*p, "w", 0.0); sp.h = (float)num(*p, "h", 0.0);
                         sp.rot = (int)num(*p, "rot", 0); sp.grp = (int)num(*p, "grp", 0);
                         sp.id  = u64(*p, "id");
+                        double zv = num(*p, "z", 0.0);   // absent in pre-1.5.1 files
+                        sp.z = (std::isfinite(zv) && zv >= 1.0 && zv <= 1e9) ? (int)zv : 0;
                         sd.pages.push_back(sp);
                     }
                 }
@@ -653,6 +656,7 @@ void load_project_from_path(const std::string& path) {
     g_groups.clear();
     g_next_group_id = 1;
     g_next_page_id  = 1;   // load_pdf assigns fresh ids; saved ids are restored below
+    g_page_z_counter = 0;  // likewise for stacking order; saved z restored below
     g_selected_box = g_editing_box = -1;
     g_prev_selected_box = g_prev_editing_box = -1;
     g_just_created = g_edit_was_new = false;
@@ -702,9 +706,11 @@ void load_project_from_path(const std::string& path) {
                 p.world_h    = sp.h > 0.0f ? sp.h : PLACEHOLDER_PAGE_H;
                 p.rotation   = sp.rot;
                 p.group_id   = sp.grp;
+                p.z          = sp.z;
                 p.id         = sp.id ? sp.id : g_next_page_id++;   // placeholder path (no load_pdf)
                 d.pages.push_back(p);
             }
+            stack_unplaced_pages_on_top(d.pages, g_page_z_counter);
             doc_map[si] = (int)g_documents.size();
             g_documents.push_back(std::move(d));
             g_loaders.push_back(nullptr);
@@ -724,6 +730,7 @@ void load_project_from_path(const std::string& path) {
                 if (pg.page_index == sp.idx) {
                     pg.world_pos = {sp.x, sp.y};
                     pg.group_id  = sp.grp;
+                    if (sp.z)  pg.z  = sp.z;
                     if (sp.id) pg.id = sp.id;   // restore saved id over load_pdf's fresh one
                     if (sp.rot != 0) {
                         pg.rotation = sp.rot;
@@ -753,6 +760,7 @@ void load_project_from_path(const std::string& path) {
                 }
                 seen_ids.insert(pg.id);
                 if (pg.id >= g_next_page_id) g_next_page_id = pg.id + 1;
+                if (pg.z > g_page_z_counter) g_page_z_counter = pg.z;   // raises go above all
 
                 if (!std::isfinite(pg.world_pos.x) || !std::isfinite(pg.world_pos.y))
                     pg.world_pos = {0.0f, 0.0f};

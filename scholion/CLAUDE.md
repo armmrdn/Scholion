@@ -85,6 +85,10 @@ Shared, implementation-free headers: `app_state.h` (globals), `app_settings.h`, 
 - Right-click context menus instead of persistent toolbars
 - Items feel physical (shadows, depth, grab-and-move)
 - Zoom centers on cursor position
+- Pressing a page brings **that page** to the front (per page, not per document — PureRef model).
+  Stacking is `Page::z`; `pages_back_to_front()` in `document.h` is the single paint order. The
+  renderer, every page hit test, and canvas overlays drawn on pages (note flags) must all use it, or
+  clicks will land on a page other than the one visibly on top.
 - Smooth pan with middle-mouse or space+drag
 
 ## Keyboard & Mouse Reference
@@ -106,7 +110,7 @@ Modifier is Cmd on macOS / Ctrl elsewhere unless noted (Cmd+A is Super-only toda
 | Select page (shows threads, selection border) | Left-click page |
 | Open document panel (scrolled to page) | Double-click page |
 | Toggle panel for selected document | Space (tap, no drag) |
-| Close panel | Click empty canvas, or Space tap again |
+| Close panel | Click empty canvas, Space tap again, or click the panel's already-active tab |
 | Move a page | Left-drag page (4 px deferred threshold) |
 | Select whole document | Shift+click any of its pages (toggles in/out) |
 | Add/toggle individual page in selection | Cmd+click page (Ctrl on non-macOS) |
@@ -154,8 +158,10 @@ Modifier is Cmd on macOS / Ctrl elsewhere unless noted (Cmd+A is Super-only toda
   ├── article2.pdf
   └── project.scholion
 ```
-Project file stores: stack positions, loose page positions, annotations
-(strokes, highlights, notes), canvas viewport state, text boxes.
+Project file stores: stack positions, loose page positions, per-page stacking order (`z`),
+annotations (strokes, highlights, notes), canvas viewport state, text boxes.
+Files from before 1.5.1 have no `z`; pages then stack in load order (later documents on top,
+page 0 on top of its fan), which matches how those versions drew them.
 Autosaves every 60 s when a project path is set.
 Recent projects persisted to `~/.scholion_recents` (10 entries).
 
@@ -213,6 +219,14 @@ Recent projects persisted to `~/.scholion_recents` (10 entries).
     `clear_documents()` (which used to wipe the open project), and duplicate page ids are made unique
     on load. Covered by `test_project_validation()`.
     **Deferred to a licensing-gated 2.0:** PDF backend swap (MuPDF AGPL → pdfium) + distribution rework.
+30. 🚧 **1.5.1 — smoke-test fixes (on `develop`).** Settings Appearance + Canvas Grid are visual tile
+    buttons (grid tiles preview the selected light/dark canvas). Default UI scale 0.95, Larger UI 1.2.
+    "Ungroup All" → **Dissolve Group**. References note box takes focus on the first click.
+    Export .html always writes a `.html` file. Clicking the panel's active tab closes it.
+    **Per-page stacking:** `Document::z_layer` replaced by `Page::z` + `pages_back_to_front()`; fixes
+    drags grabbing the page underneath (hit test and renderer disagreed on order) and note flags
+    showing through pages laid over them (flags are now clipped against higher pages).
+    Covered by `test_stacking_order()` and the save/load round-trip.
 
 ## History
 

@@ -30,7 +30,6 @@ void glfw_error_callback(int error, const char* description) {
     fprintf(stderr, "GLFW Error %d: %s\n", error, description);
 }
 
-static int g_doc_z_counter = 0;
 
 
 void mouse_button_callback(GLFWwindow* w, int button, int action, int mods) {
@@ -116,19 +115,18 @@ void mouse_button_callback(GLFWwindow* w, int button, int action, int mods) {
 
     g_input.on_mouse_button(w, button, action, mods, tools_active);
 
-    // Bring clicked page's document to front
+    // Bring the pressed page to the front (PureRef-style: per item, not per document). If it is
+    // part of a multi-selection, raise the whole selection, keeping its internal stacking.
     if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
-        const Page* pressed = g_input.pending_drag_page();
-        if (pressed) {
-            for (auto& doc : g_documents) {
-                for (const auto& page : doc.pages) {
-                    if (&page == pressed) {
-                        doc.z_layer = ++g_doc_z_counter;
-                        goto done_z;
-                    }
-                }
+        const Page* pressed   = g_input.pending_drag_page();   // fresh single-page press
+        bool        raise_sel = g_input.is_multi_dragging();    // press on a selected page
+        if (pressed || raise_sel) {
+            const auto& sel = g_input.selection();
+            for (const PageRef& r : pages_back_to_front(g_documents)) {
+                Page& pg = g_documents[r.di].pages[r.pi];
+                if (raise_sel ? sel.count(pg.id) != 0 : &pg == pressed)
+                    pg.z = ++g_page_z_counter;
             }
-            done_z:;
         }
     }
 

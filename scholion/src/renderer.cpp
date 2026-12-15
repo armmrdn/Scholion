@@ -474,20 +474,11 @@ void Renderer::draw_pdf_pages(const Canvas& canvas, const std::vector<Document>&
                                const DrawHints& hints) {
     LodTier lod = lod_for_zoom(canvas.get_zoom());
 
-    // Build a sorted index vector for z-order (higher z_layer = drawn last = on top)
-    std::vector<int> order(docs.size());
-    std::iota(order.begin(), order.end(), 0);
-    std::sort(order.begin(), order.end(), [&](int a, int b) {
-        return docs[a].z_layer < docs[b].z_layer;
-    });
-
-    for (int di : order) {
-        const auto& doc = docs[di];
-        // Draw back-to-front: page N-1 first, page 0 last (on top).
-        // Page positions: page 0 at stack_origin, page i at origin + i*FAN_OFFSET.
-        // Drawing page 0 last makes the first page the visible front of the fan.
-        for (int pi = static_cast<int>(doc.pages.size()) - 1; pi >= 0; --pi) {
-            const auto& page = doc.pages[pi];
+    for (const PageRef& ref : pages_back_to_front(docs)) {
+        const int   di   = ref.di;
+        const auto& doc  = docs[di];
+        {
+            const auto& page = doc.pages[ref.pi];
             if (!is_rect_visible(canvas, page.world_pos.x, page.world_pos.y,
                                   page.world_w, page.world_h))
                 continue;
