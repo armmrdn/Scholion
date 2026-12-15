@@ -11,10 +11,13 @@ Source: the v1.5 smoke-test artifact run (2026-12-14). Fixed items are in **Comp
 
 - [ ] **Re-run the smoke test on the 1.5.1 CI build** (fresh checklist in the smoke-test artifact;
       new checks for everything below are already in `docs/SMOKE-TEST.md`).
-- [ ] **Highlighter → References regression** (smoke item s2_b): reported in the v1.5 smoke
-      test (exact note lost with the artifact reset). Needs a repro first.
-- [ ] **Text box scaling overhaul** (s2_e): scaling issues reported in the v1.5 smoke test.
-      Get the specifics from the owner, then plan before code.
+- [ ] **Highlighter → References regression** (smoke item s2_b): highlighting text in Box or
+      Freehand mode mostly no longer captures text for References (Freehand sometimes does).
+      Needs a repro first.
+- [ ] **Text box scaling overhaul** (s2_e). Reported: text wraps onto the next line regardless of
+      how it was typed, tied to zoom level and Scale; box size jumps when Scale is toggled; editing a
+      scaled box opens with microscopic text, then jumps back; box width is kept after scaling/zooming
+      out, so words stack to hold the width. Plan before code.
 - [ ] **Rotated pages in the sidebar Viewer** (s4_a): decide how a rotated canvas page should
       appear in the Viewer, then implement. Discussion item.
 - [ ] **Rotated-page High-LOD tiles:** close-zoom tiles are skipped for rotated pages
