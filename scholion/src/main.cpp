@@ -1116,7 +1116,7 @@ static void draw_context_menu() {
                         ImGui::CloseCurrentPopup();
                     }
                     ImGui::SetItemTooltip("Take just this page out of the group (the rest stay grouped)");
-                    if (ImGui::MenuItem("Ungroup All")) {
+                    if (ImGui::MenuItem("Dissolve Group")) {
                         ungroup_group(page->group_id);
                         ImGui::CloseCurrentPopup();
                     }

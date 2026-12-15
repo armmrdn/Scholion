@@ -6,6 +6,7 @@
 #include "imgui.h"
 #include "tinyfiledialogs.h"   // non-Apple file pickers (tinyfd_*)
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -25,7 +26,8 @@ struct RefEntry { int di, pi, hi; };  // indices into g_documents[di].pages[pi].
 
 void draw_references_tab() {
     namespace fs = std::filesystem;
-    static AnnotHighlight* s_prev_editing_hl = nullptr;
+    // Set when a note box is clicked; consumed by the InputText on the frame it first renders.
+    static bool s_focus_note_input = false;
     static std::unordered_set<int> s_expanded_refs;  // reference indices shown fully expanded
 
     // Build a flat sorted list of all text highlights across all documents.
@@ -61,7 +63,15 @@ void draw_references_tab() {
         after_file_dialog();
 #endif
         if (out_path) {
-            FILE* f = fopen(out_path, "w");
+            // Dialogs don't reliably append the filter's extension (esp. when the typed name
+            // contains dots or symbols), which left an extensionless file the OS can't open.
+            std::string path_str = out_path;
+            std::string ext = fs::path(path_str).extension().string();
+            std::transform(ext.begin(), ext.end(), ext.begin(),
+                           [](unsigned char c) { return (char)std::tolower(c); });
+            if (ext != ".html" && ext != ".htm")
+                path_str += ".html";
+            FILE* f = fopen(path_str.c_str(), "w");
             if (f) {
                 // Escape < > & " for safe HTML embedding
                 auto esc = [](const std::string& s) {
@@ -215,9 +225,10 @@ void draw_references_tab() {
                 ImGui::PushStyleColor(ImGuiCol_FrameBg, {0.10f, 0.10f, 0.13f, 0.9f});
                 ImGui::PushStyleColor(ImGuiCol_Text,    {0.90f, 0.90f, 0.94f, 1.0f});
                 char edit_id[32]; snprintf(edit_id, sizeof(edit_id), "##rnedit%d", gi);
-                // Auto-focus input on the first frame it opens
-                if (s_editing_ref_hl != s_prev_editing_hl)
+                if (s_focus_note_input) {
                     ImGui::SetKeyboardFocusHere();
+                    s_focus_note_input = false;
+                }
                 ImGui::InputTextMultiline(edit_id, s_ref_note_buf, sizeof(s_ref_note_buf),
                                           {txt_w, kTextH});
                 ImGui::PopStyleColor(2);
@@ -296,6 +307,7 @@ void draw_references_tab() {
                     note_hl.note.clear();
                 } else if (bg_clicked) {
                     s_editing_ref_hl = &note_hl;
+                    s_focus_note_input = true;
                     strncpy(s_ref_note_buf, note_text, sizeof(s_ref_note_buf) - 1);
                     s_ref_note_buf[sizeof(s_ref_note_buf) - 1] = '\0';
                 }
@@ -330,6 +342,7 @@ void draw_references_tab() {
 
                 if (activated) {
                     s_editing_ref_hl = &note_hl;
+                    s_focus_note_input = true;
                     s_ref_note_buf[0] = '\0';
                 }
             }
@@ -341,7 +354,6 @@ void draw_references_tab() {
         ImGui::PopStyleColor();
         ImGui::Spacing();
     }
-    s_prev_editing_hl = s_editing_ref_hl;
 
     // ---- Open Documents --------------------------------------------------------
     if (g_documents.empty()) return;

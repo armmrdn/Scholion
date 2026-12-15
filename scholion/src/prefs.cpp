@@ -117,9 +117,10 @@ void load_prefs() {
 
 // --- Appearance --------------------------------------------------------------
 
-// Larger-UI scale factor. Applied to fonts (io.FontGlobalScale) and widget metrics
-// (ImGuiStyle::ScaleAllSizes). 1.0 = normal.
-static constexpr float SCHOLION_UI_SCALE_LARGE = 1.4f;
+// UI scale factors. Applied to fonts (io.FontGlobalScale) and widget metrics
+// (ImGuiStyle::ScaleAllSizes).
+static constexpr float SCHOLION_UI_SCALE_BASE  = 0.95f;
+static constexpr float SCHOLION_UI_SCALE_LARGE = 1.2f;
 
 void apply_theme(bool dark) {
     if (dark) {
@@ -150,7 +151,7 @@ void apply_theme(bool dark) {
 void apply_appearance() {
     ImGui::GetStyle() = ImGuiStyle();   // clean default metrics + colors (no accumulated scale)
     apply_theme(g_settings.dark_mode);
-    float s = g_settings.large_ui ? SCHOLION_UI_SCALE_LARGE : 1.0f;
+    float s = g_settings.large_ui ? SCHOLION_UI_SCALE_LARGE : SCHOLION_UI_SCALE_BASE;
     // Divide by content_scale: the atlas was baked at base_px * content_scale, so
     // FontGlobalScale = 1/content_scale keeps logical size at base_px. The UI-scale
     // multiplier (s) stacks on top of that.

@@ -275,7 +275,11 @@ void draw_panel_ui() {
     ImGui::BeginTabBar("##panel_tabs");
     ImGui::PopStyleColor(6);
 
+    // Clicking the tab that is already showing closes the panel; clicking the other one
+    // switches (ImGui applies a newly clicked tab next frame, so on the click frame only the
+    // already-active tab's BeginTabItem returns true).
     if (ImGui::BeginTabItem("Viewer", nullptr, viewer_flags)) {
+        if (ImGui::IsItemClicked() && !just_appeared) g_input.close_panel();
         // Document name below tab bar
         std::string fname = fs::path(doc.path).filename().string();
         ImGui::PushStyleColor(ImGuiCol_Text, {doc.hue_r, doc.hue_g, doc.hue_b, 1.0f});
@@ -315,6 +319,7 @@ void draw_panel_ui() {
     } // Viewer tab
 
     if (ImGui::BeginTabItem("References", nullptr, ref_flags)) {
+        if (ImGui::IsItemClicked() && !just_appeared) g_input.close_panel();
         ImGui::BeginChild("##panel_ref_scroll", {0.0f, 0.0f}, false, ImGuiWindowFlags_None);
         draw_references_tab();
         ImGui::EndChild();
@@ -449,16 +454,18 @@ void draw_panel_edge_tabs() {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImVec2      wp = ImGui::GetWindowPos();
 
+    auto on_edge_tab_click = [](bool refs) {
+        int di = (s_last_panel_doc >= 0 && s_last_panel_doc < (int)g_documents.size())
+                 ? s_last_panel_doc : 0;
+        s_panel_open_to_refs = refs;
+        g_input.open_panel(di, -1);
+    };
+
     // --- "Viewer" tab ---
     ImGui::InvisibleButton("##etab_viewer", {STRIP_W, viewer_h});
     bool v_hov = ImGui::IsItemHovered();
     bool v_act = ImGui::IsItemActive();
-    if (ImGui::IsItemClicked()) {
-        int di = (s_last_panel_doc >= 0 && s_last_panel_doc < (int)g_documents.size())
-                 ? s_last_panel_doc : 0;
-        s_panel_open_to_refs = false;
-        g_input.open_panel(di, -1);
-    }
+    if (ImGui::IsItemClicked()) on_edge_tab_click(false);
     ImU32 v_bg = v_act  ? IM_COL32(70, 130, 225, 240)
                : v_hov  ? IM_COL32(50, 108, 200, 220)
                :          IM_COL32(35,  85, 165, 190);
@@ -475,12 +482,7 @@ void draw_panel_edge_tabs() {
     ImGui::InvisibleButton("##etab_refs", {STRIP_W, refs_h});
     bool r_hov = ImGui::IsItemHovered();
     bool r_act = ImGui::IsItemActive();
-    if (ImGui::IsItemClicked()) {
-        int di = (s_last_panel_doc >= 0 && s_last_panel_doc < (int)g_documents.size())
-                 ? s_last_panel_doc : 0;
-        s_panel_open_to_refs = true;
-        g_input.open_panel(di, -1);
-    }
+    if (ImGui::IsItemClicked()) on_edge_tab_click(true);
     ImU32 r_bg = r_act  ? IM_COL32(70, 130, 225, 240)
                : r_hov  ? IM_COL32(50, 108, 200, 220)
                :          IM_COL32(35,  85, 165, 190);
