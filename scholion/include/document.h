@@ -45,7 +45,7 @@ inline float dpi_for_lod(LodTier tier) {
     switch (tier) {
         case LodTier::Thumb: return  72.0f;
         case LodTier::Low:   return 150.0f;
-        case LodTier::High:  return 300.0f;
+        case LodTier::High:  return 600.0f;
     }
     return 150.0f;
 }

@@ -224,7 +224,7 @@ Full archive of every plan, decision, removal, and idea lives in `../DEVLOG.md` 
 Zoom level drives which raster tier is loaded by the background worker (see `include/document.h`):
 - `LodTier::Thumb` (72 DPI)  — zoom < 0.5: loaded at startup, ~1.1 MB/page
 - `LodTier::Low`  (150 DPI)  — zoom 0.5–2.5: normal reading, ~4.3 MB/page
-- `LodTier::High` (300 DPI)  — zoom ≥ 2.5: close reading, ~17 MB/page
+- `LodTier::High` (600 DPI)  — zoom ≥ 2.5: close reading, ~68 MB/page (tiles; only visible subset loaded)
 
 Pages appear immediately as warm-white placeholders; a single background thread
 rasterizes and posts pixel buffers; the main thread uploads results each frame.
