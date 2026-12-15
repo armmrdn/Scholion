@@ -1,7 +1,29 @@
 # Scholion — TODO / Backlog
 
-Consolidated backlog (updated 2026-12-14). Tiered by when it must happen. The **Completed**
+Consolidated backlog (updated 2026-12-15). Tiered by when it must happen. The **Completed**
 archive is at the bottom.
+
+---
+
+## Now — v1.5.1 sprint (on `develop` only; never `main` without explicit approval)
+
+Source: the v1.5 smoke-test artifact run (2026-12-14). Fixed items are in **Completed → v1.5.1**.
+
+- [ ] **Re-run the smoke test on the 1.5.1 CI build** (fresh checklist in the smoke-test artifact;
+      new checks for everything below are already in `docs/SMOKE-TEST.md`).
+- [ ] **Highlighter → References regression** (smoke item s2_b): reported in the v1.5 smoke
+      test (exact note lost with the artifact reset). Needs a repro first.
+- [ ] **Text box scaling overhaul** (s2_e): scaling issues reported in the v1.5 smoke test.
+      Get the specifics from the owner, then plan before code.
+- [ ] **Rotated pages in the sidebar Viewer** (s4_a): decide how a rotated canvas page should
+      appear in the Viewer, then implement. Discussion item.
+- [ ] **Rotated-page High-LOD tiles:** close-zoom tiles are skipped for rotated pages
+      (`rast_pipeline.cpp` early return in `enqueue_visible_high_tiles`), so they stay at Low
+      detail and never show "Sharpening". Remap tile rects through the rotation ("Option C").
+- [ ] **Smoke sections 8–9** (s8_d, s9_b): owner still testing; add findings when they come in.
+- [ ] **Remaining code-review artifact items** not yet addressed.
+- [ ] **Cut 1.5.1** once the re-test is clean: rewrite `RELEASE_NOTES.md` as a full 1.5.1
+      snapshot, then follow the release steps in `CLAUDE.md` (owner approves the push to `main`).
 
 ---
 
@@ -125,6 +147,19 @@ High structural value, high regression risk — intentionally **not** in v1.4. G
 ---
 
 ## Completed
+
+### ✓ v1.5.1 smoke-test fixes — 2026-12-15 (on `develop`)
+Settings Appearance + Canvas Grid as visual tiles (grid tiles preview the chosen light/dark canvas).
+Default UI scale 0.95, Larger UI 1.2. "Ungroup All" → **Dissolve Group**. References note box
+focuses on the first click. HTML export always writes `.html` and asks before replacing a file the
+dialog never saw. Clicking the panel's active tab closes it. **Per-page stacking** (`Page::z` +
+`pages_back_to_front()`): pressed page/selection comes to the front, drags grab the visible page,
+note flags are clipped by pages above them; `z` persisted (legacy files keep load order).
+**Rotate 90°** about the page centre (undo restores position). **Normalize Size** scales each page
+about its own centre. **Zoom to Fit Page** replaces Zoom to Fit Document. **Loading workspace**
+overlay with progress + file name (`loading_overlay.cpp`), and a **Sharpening (N)** line in the F3
+overlay while close-zoom tiles stream. `/review` pass: fixed a loading-overlay stall after VRAM
+eviction. Self-tests: `test_stacking_order()`, z round-trip, rotate-about-centre + undo.
 
 ### ✓ `doc.hue` persistence — 2026-12-14
 `hue_r/g/b` serialized per document in `.scholion`; restored on load for both present and
