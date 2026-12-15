@@ -55,8 +55,9 @@ if any step behaves differently than before, that's a regression.
 
 ## 5. Arrange & rotate
 - [ ] Right-click a page: **Rotate 90°** (turns in place about its centre; annotations stay aligned;
-      undo restores the old position), **Normalize Size**, Fan V/H, Stack,
-      Return to Stack, Zoom to Fit Document, Copy Page Text.
+      undo restores the old position), **Normalize Size** (whole document resizes; each page stays
+      centred where it was), Fan V/H, Stack, Return to Stack, **Zoom to Fit Page** (view only — fits
+      and centres that page), Copy Page Text.
 
 ## 6. Persistence & undo (the critical one for the refactor)
 - [ ] **Cmd/Ctrl+S** saves; the corner status shows `Saved <time>` / `Editing…` / a brief `Saved!`.

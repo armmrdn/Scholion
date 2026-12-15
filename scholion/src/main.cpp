@@ -901,10 +901,13 @@ void apply_page_rotation(Page* page, int delta_cw) {
 }
 
 // Scale a whole document so its pages match the standard page size on the canvas — fixes
-// documents/images that import wildly under- or over-sized. Target = median page height of
-// the OTHER (non-missing) documents; falls back to Letter (792 pt) if this is the only one.
-// Scales uniformly about the document's visual centroid; annotations (page-normalized) and
-// threads (page geometry) follow automatically.
+// documents/scans that import wildly under- or over-sized. Mis-sizing comes from how a file was
+// produced, so it affects every page of the file equally: one uniform factor fixes it and keeps
+// genuine size differences inside the document. Target = median page height of the OTHER
+// (non-missing) documents (excluding this one stops a long document from pulling the median to
+// its own size); falls back to Letter (792 pt) if this is the only one. Each page is scaled about
+// its own centre so nothing slides away from where it was placed. Annotations (page-normalized)
+// and threads (page geometry) follow automatically.
 static void normalize_document_size(Document& doc) {
     if (doc.pages.empty()) return;
     auto median_h = [](std::vector<float> hs) -> float {
@@ -926,25 +929,19 @@ static void normalize_document_size(Document& doc) {
     float scale = target_h / cur_h;
     if (!(scale > 0.0f) || std::abs(scale - 1.0f) < 1e-3f) return;   // no-op / degenerate
 
-    Vec2 pivot = {0.0f, 0.0f};
-    for (const auto& p : doc.pages) {
-        pivot.x += p.world_pos.x + p.world_w * 0.5f;
-        pivot.y += p.world_pos.y + p.world_h * 0.5f;
-    }
-    pivot.x /= (float)doc.pages.size();
-    pivot.y /= (float)doc.pages.size();
-
+    Vec2 page0_before = doc.pages[0].world_pos;
     UndoRecord r; r.type = UndoRecord::Type::DocScale;
     for (auto& p : doc.pages) {
         r.page_moves.push_back({p.id, p.world_pos, p.world_w, p.world_h});
-        p.world_pos = { pivot.x + (p.world_pos.x - pivot.x) * scale,
-                        pivot.y + (p.world_pos.y - pivot.y) * scale };
+        Vec2 c = {p.world_pos.x + p.world_w * 0.5f, p.world_pos.y + p.world_h * 0.5f};
         p.world_w *= scale;
         p.world_h *= scale;
+        p.world_pos = {c.x - p.world_w * 0.5f, c.y - p.world_h * 0.5f};
     }
     push_undo(r);
-    doc.stack_origin = { pivot.x + (doc.stack_origin.x - pivot.x) * scale,
-                         pivot.y + (doc.stack_origin.y - pivot.y) * scale };
+    // Keep "Return to Stack" anchored to page 0, which just shifted to stay centred.
+    doc.stack_origin = {doc.stack_origin.x + (doc.pages[0].world_pos.x - page0_before.x),
+                        doc.stack_origin.y + (doc.pages[0].world_pos.y - page0_before.y)};
 }
 
 static void draw_context_menu() {
@@ -1129,16 +1126,11 @@ static void draw_context_menu() {
             }
 
             ImGui::Separator();
-            if (ImGui::MenuItem("Zoom to Fit Document")) {
-                float bx0 = 1e30f, by0 = 1e30f, bx1 = -1e30f, by1 = -1e30f;
-                for (const auto& p : doc->pages) {
-                    bx0 = std::min(bx0, p.world_pos.x);
-                    by0 = std::min(by0, p.world_pos.y);
-                    bx1 = std::max(bx1, p.world_pos.x + p.world_w);
-                    by1 = std::max(by1, p.world_pos.y + p.world_h);
-                }
-                zoom_to_rect(bx0, by0, bx1, by1);
+            if (ImGui::MenuItem("Zoom to Fit Page")) {
+                zoom_to_rect(page->world_pos.x, page->world_pos.y,
+                             page->world_pos.x + page->world_w, page->world_pos.y + page->world_h);
             }
+            ImGui::SetItemTooltip("Fit and centre this page on screen (view only; nothing moves)");
             if (ImGui::MenuItem("Copy Page Text")) {
                 std::string text = extract_page_text(doc->path, page->page_index);
                 if (!text.empty()) glfwSetClipboardString(g_window, text.c_str());

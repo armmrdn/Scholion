@@ -100,7 +100,7 @@ Modifier is Cmd on macOS / Ctrl elsewhere unless noted (Cmd+A is Super-only toda
 | Pan | Middle-mouse drag, or Space+left-drag |
 | Zoom (cursor-centred) | Scroll wheel |
 | Zoom to fit all | Cmd+0 |
-| Zoom to fit one document | Right-click page → Zoom to Fit Document |
+| Zoom to fit one page | Right-click page → Zoom to Fit Page |
 | Toggle status overlay (FPS/pages/zoom) | F3 |
 | Full-text search | Cmd+F |
 
@@ -229,6 +229,9 @@ Recent projects persisted to `~/.scholion_recents` (10 entries).
     Covered by `test_stacking_order()` and the save/load round-trip.
     **Rotate 90°** now turns a page about its centre (it used to pivot on the top-left corner);
     the undo record also restores position. The self-test calls the real `apply_page_rotation()`.
+    **Normalize Size** keeps one uniform factor per document but scales each page about its own
+    centre (it used to scale about the document centroid, sliding pages away). **Zoom to Fit
+    Document** became **Zoom to Fit Page** (fitting a spread-out document zoomed far out).
 
 ## History
 
