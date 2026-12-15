@@ -227,6 +227,8 @@ Recent projects persisted to `~/.scholion_recents` (10 entries).
     drags grabbing the page underneath (hit test and renderer disagreed on order) and note flags
     showing through pages laid over them (flags are now clipped against higher pages).
     Covered by `test_stacking_order()` and the save/load round-trip.
+    **Rotate 90°** now turns a page about its centre (it used to pivot on the top-left corner);
+    the undo record also restores position. The self-test calls the real `apply_page_rotation()`.
 
 ## History
 

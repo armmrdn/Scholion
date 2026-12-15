@@ -14,6 +14,7 @@
 #include "canvas_annot.h"
 #include "document.h"
 #include "undo.h"
+#include "actions.h"      // apply_page_rotation
 
 #include <cstdio>
 #include <cmath>
@@ -74,16 +75,19 @@ static void test_undo() {
     }
 
     reset_docs_for_undo();
-    { // PageRotate (with the odd-turn w/h swap)
+    { // PageRotate: odd-turn w/h swap about the page centre, then undo
         Page* p = &g_documents[0].pages[0];
-        int old_rot = p->rotation; float ow = p->world_w, oh = p->world_h;
-        UndoRecord r; r.type = UndoRecord::Type::PageRotate;
-        r.page_rots.push_back({p->id, old_rot, ow, oh});
-        push_undo(r);
-        p->rotation = (p->rotation + 90) % 360; std::swap(p->world_w, p->world_h);
+        int old_rot = p->rotation; float ow = p->world_w, oh = p->world_h; Vec2 opos = p->world_pos;
+        float cx = opos.x + ow * 0.5f, cy = opos.y + oh * 0.5f;
+        apply_page_rotation(p, 90);
+        CHECK(approx(p->world_w, oh, 0.01f) && approx(p->world_h, ow, 0.01f), "rotate did not swap w/h");
+        CHECK(approx(p->world_pos.x + p->world_w * 0.5f, cx, 0.01f) &&
+              approx(p->world_pos.y + p->world_h * 0.5f, cy, 0.01f), "rotate moved the page centre");
         undo_last();
         CHECK(p->rotation == old_rot && approx(p->world_w, ow, 0.01f) && approx(p->world_h, oh, 0.01f),
               "undo PageRotate did not restore rotation/size");
+        CHECK(approx(p->world_pos.x, opos.x, 0.01f) && approx(p->world_pos.y, opos.y, 0.01f),
+              "undo PageRotate did not restore position");
     }
 
     reset_docs_for_undo();

@@ -30,7 +30,7 @@ struct UndoRecord {
     struct PagePos { uint64_t page_id; Vec2 old_pos; float old_w = 0.0f; float old_h = 0.0f; };
     std::vector<PagePos> page_moves;
 
-    struct PageRot { uint64_t page_id; int old_rot; float old_w; float old_h; };
+    struct PageRot { uint64_t page_id; int old_rot; float old_w; float old_h; Vec2 old_pos; };
     std::vector<PageRot> page_rots;
 
     int           box_id      = -1;

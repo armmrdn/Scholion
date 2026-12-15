@@ -51,10 +51,11 @@ if any step behaves differently than before, that's a regression.
 - [ ] Notes stay attached to the **correct** quote after adding/removing other highlights.
 - [ ] **Export .html** writes a readable file — including when the typed name contains dots or
       symbols or omits the extension (`.html` is appended). Open Documents list: single-click toggles colored
-      threads; double-click reveals in Finder / relinks a moved PDF.
+      threads; double-click reveals in folder / relinks a moved PDF.
 
 ## 5. Arrange & rotate
-- [ ] Right-click a page: **Rotate 90°** (annotations stay aligned), **Normalize Size**, Fan V/H, Stack,
+- [ ] Right-click a page: **Rotate 90°** (turns in place about its centre; annotations stay aligned;
+      undo restores the old position), **Normalize Size**, Fan V/H, Stack,
       Return to Stack, Zoom to Fit Document, Copy Page Text.
 
 ## 6. Persistence & undo (the critical one for the refactor)

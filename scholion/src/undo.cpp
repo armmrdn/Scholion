@@ -71,6 +71,7 @@ void undo_last() {
                     p->rotation = pr.old_rot;
                     p->world_w  = pr.old_w;
                     p->world_h  = pr.old_h;
+                    p->world_pos = pr.old_pos;
                 }
             break;
         case UndoRecord::Type::TextBoxCreate:

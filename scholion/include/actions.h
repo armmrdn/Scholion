@@ -20,6 +20,7 @@ Page* next_page_in_order(Page* from, int dir);               // page-order nav h
 std::string extract_page_text(const std::string& path, int page_idx);  // one-off PdfLoader text pull
 bool relink_document(int doc_idx, const std::string& new_path);
 void reveal_in_file_manager(const std::string& path);
+void apply_page_rotation(Page* page, int delta_cw);   // rotate about the page centre (undoable)
 
 // PDF import actions (defined in main.cpp).
 void load_pdf(const std::string& path);

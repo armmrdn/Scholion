@@ -882,17 +882,22 @@ void reveal_in_file_manager(const std::string& path) {
 
 // --- Context menu -----------------------------------------------------------
 
-static void apply_page_rotation(Page* page, int delta_cw) {
+void apply_page_rotation(Page* page, int delta_cw) {
     int d = ((delta_cw % 360) + 360) % 360;   // normalize to [0,360)
     if (d == 0) return;                        // no-op (e.g. reset on an unrotated page)
     UndoRecord r;
     r.type = UndoRecord::Type::PageRotate;
-    r.page_rots.push_back({page->id, page->rotation, page->world_w, page->world_h});
+    r.page_rots.push_back({page->id, page->rotation, page->world_w, page->world_h, page->world_pos});
     push_undo(r);
     page->rotation = (page->rotation + d) % 360;
     // Swap the page footprint only for odd 90° turns; a 180° (or 180° reset) keeps w/h.
-    // The old unconditional swap was wrong for those cases.
-    if ((d / 90) % 2 != 0) std::swap(page->world_w, page->world_h);
+    // world_pos is the top-left corner, so re-centre after the swap: the page turns in place
+    // about its centre instead of swinging around its corner.
+    if ((d / 90) % 2 != 0) {
+        Vec2 c = {page->world_pos.x + page->world_w * 0.5f, page->world_pos.y + page->world_h * 0.5f};
+        std::swap(page->world_w, page->world_h);
+        page->world_pos = {c.x - page->world_w * 0.5f, c.y - page->world_h * 0.5f};
+    }
 }
 
 // Scale a whole document so its pages match the standard page size on the canvas — fixes
