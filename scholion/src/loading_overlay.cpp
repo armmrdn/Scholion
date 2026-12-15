@@ -5,6 +5,7 @@
 #include <cmath>
 #include <filesystem>
 #include <string>
+#include <unordered_set>
 
 namespace {
 
@@ -14,6 +15,12 @@ Phase  s_phase      = Phase::Hidden;
 double s_begin_time = 0.0;   // ImGui time of the first frame after loading_overlay_begin()
 double s_fade_start = 0.0;
 bool   s_need_begin_time = false;
+// Pages that have shown a texture at least once since loading began. Counting "has a texture
+// right now" instead could stall the overlay forever: zooming in mid-load replaces a page's
+// queued Thumb with a Low render, and if that page is then panned off-screen under VRAM pressure
+// its Low texture is evicted, leaving it with no texture until it is seen again. Remembering
+// also keeps the progress bar from ever moving backwards.
+std::unordered_set<uint64_t> s_loaded_ids;
 
 // Small projects finish before the user can read anything; only show the message if loading
 // is still going after this long, so it never flashes.
@@ -22,15 +29,18 @@ constexpr double FADE_TIME  = 0.35;
 
 struct Progress { int done = 0, total = 0; std::string current; };
 
-// A page counts as loaded once it has any texture. Pages that can never render (missing PDF,
-// password-protected, or a failed rasterization) count as done so they can't stall the overlay.
+// A page counts as loaded once it has had any texture (see s_loaded_ids). Pages that can never
+// render (missing PDF, password-protected, or a failed rasterization) count as done so they can't
+// stall the overlay.
 Progress measure() {
     Progress p;
     for (const auto& doc : g_documents) {
         if (doc.missing || doc.locked) continue;
         for (const auto& pg : doc.pages) {
             ++p.total;
-            if (pg.rast_failed || pg.tex_thumb || pg.tex_low || pg.tex_high) ++p.done;
+            if (pg.rast_failed || pg.tex_thumb || pg.tex_low || pg.tex_high)
+                s_loaded_ids.insert(pg.id);
+            if (s_loaded_ids.count(pg.id)) ++p.done;
             else if (p.current.empty())
                 p.current = std::filesystem::path(doc.path).filename().string();
         }
@@ -43,11 +53,13 @@ Progress measure() {
 void loading_overlay_begin() {
     s_phase           = Phase::Loading;
     s_need_begin_time = true;   // stamped on the next drawn frame (this can run headless)
+    s_loaded_ids.clear();
 }
 
 void loading_overlay_reset() {
     s_phase = Phase::Hidden;
     s_need_begin_time = false;
+    s_loaded_ids.clear();
 }
 
 bool loading_overlay_animating() { return s_phase != Phase::Hidden; }

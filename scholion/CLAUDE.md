@@ -234,8 +234,8 @@ Recent projects persisted to `~/.scholion_recents` (10 entries).
     centre (it used to scale about the document centroid, sliding pages away). **Zoom to Fit
     Document** became **Zoom to Fit Page** (fitting a spread-out document zoomed far out).
     **Loading workspace** message (`loading_overlay.cpp`): after a project opens, a centred,
-    click-through panel shows a progress bar and the file being rendered until every page has a
-    texture, then fades; skipped entirely if loading finishes within 0.25 s. **Sharpening** line in
+    click-through panel shows a progress bar and the file being rendered until every page has
+    rendered at least once (tracked per page id, so a later VRAM eviction can't stall it), then fades; skipped entirely if loading finishes within 0.25 s. **Sharpening** line in
     the F3 status overlay (spinner + count) while High-tier tiles are pending (`rast_pending_tiles()`).
 
 ## History
